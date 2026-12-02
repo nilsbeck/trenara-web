@@ -179,6 +179,12 @@ What follows is the design as it actually stands.
 - **Components:** Domain components live in `#lib/components`, grouped by feature (`calendar/`, `training/`, `chat/`, `charts/`). There is no UI primitive library — components are written directly against Tailwind classes.
 - **Icons:** Use `@lucide/svelte`, the runes-native package. `lucide-svelte` is deprecated upstream and ships Svelte 4 components; lint refuses it.
 - **Theming:** The app is dark only. The palette is defined once as `@theme` tokens in `src/app.css`; there is no light palette and no theme switcher.
+- **Text controls are 16px on a touch screen.** iOS zooms the page into any
+  input, textarea or select under 16px when it takes focus. `src/app.css`
+  forces the size on `pointer: coarse`, unlayered so it beats any utility —
+  size controls freely for desktop, but do not work around that rule, and do
+  not reach for `maximum-scale` in the viewport tag instead (it removes
+  pinch-zoom on Android).
 - **Native-First:** Use native HTML validation attributes alongside Zod. The login form is the one Form Action, with `enhance`; every other mutation is a `fetch` to a JSON route under `/api/v1` (see §3, CSRF, and §9).
 
 ### View and view-model
