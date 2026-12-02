@@ -66,3 +66,41 @@ body {
 		-apple-system,
 		sans-serif;
 }
+
+/*
+ * iOS Safari zooms the whole page in when a text control under 16px takes
+ * focus, and does not zoom back out when it loses it. Signing in was where it
+ * showed: tapping the email field zoomed the login page, and since the form
+ * submits with `enhance` the dashboard arrives in the same document, still
+ * zoomed, and stays that way until the runner pinches it back by hand. The
+ * chat box, the share title and the climb field did the same. Every such
+ * control here is `text-sm`.
+ *
+ * Unlayered on purpose: Tailwind's utilities sit in `@layer utilities`, and an
+ * unlayered rule outranks any layer, so this wins over `text-sm` (or whatever
+ * a future control is given) without touching each site. Only on a touch
+ * screen, where the zoom happens; a mouse keeps the compact size. It sets the
+ * size rather than raising it, so a control meant to draw larger than 16px on
+ * a phone needs an exception here.
+ *
+ * Not `maximum-scale=1` in the viewport tag: iOS would honour it, but Android
+ * reads it as "no pinch-zoom at all", which takes zoom away from anyone who
+ * needs it to read.
+ */
+@media (pointer: coarse) {
+	input:not(
+		[type='range'],
+		[type='checkbox'],
+		[type='radio'],
+		[type='button'],
+		[type='submit'],
+		[type='reset'],
+		[type='color'],
+		[type='file'],
+		[type='image']
+	),
+	textarea,
+	select {
+		font-size: 16px;
+	}
+}
