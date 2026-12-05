@@ -29,10 +29,9 @@
 	/* Calendar dot / state colors.
 	   The dots are tiny, so the hues are spaced around the wheel rather than
 	   picked on their own: blue planned, green planned and done, red planned
-	   and missed, yellow done with nothing planned (an activity on a rest day —
+	   and missed, violet done with nothing planned (an activity on a rest day —
 	   not green, which would claim a plan was kept). Pink is the selection
-	   behind them. The yellow is the run block's (below), so the app has one
-	   yellow, not two that nearly match.
+	   behind them.
 
 	   Running and strength share these four; a strength dot is told apart by
 	   its right half, drawn in `--color-dot-split` (`dot-split`, below), so a
@@ -42,7 +41,7 @@
 	--color-dot-scheduled: hsl(210 100% 70%);
 	--color-dot-completed: hsl(142 71% 45%);
 	--color-dot-missed: hsl(0 84% 60%);
-	--color-dot-unplanned: hsl(48 96% 53%);
+	--color-dot-unplanned: hsl(265 85% 72%);
 	--color-dot-split: hsl(0 0% 100%);
 }
 
@@ -56,9 +55,9 @@
  * Fitted to the palette above rather than picked on their own: the easy blue
  * is the calendar's scheduled blue, so the app has one blue and not two that
  * nearly match; a rest is the muted grey the rest of the app uses for
- * whatever steps back. The run yellow is kept clear of pink (the accent:
- * selection, the turnaround marker), red and green (missed, done), and the
- * calendar's dot for an activity with nothing planned reuses it.
+ * whatever steps back. The run yellow is the one hue of its own here, and it
+ * is kept clear of pink (the accent: selection, the turnaround marker), red
+ * and green (missed, done).
  */
 @theme static {
 	--color-block-easy: hsl(210 100% 70%);
