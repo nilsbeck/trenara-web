@@ -44,7 +44,7 @@ function headingText(): string {
 function shownDays(): string[] {
 	return screen
 		.getAllByRole('button', { name: /^Select day/ })
-		.map((button) => button.textContent?.trim() ?? '');
+		.map((button) => button.querySelector('.leading-none')?.textContent?.trim() ?? '');
 }
 
 /** The heading, which is itself the control that folds and unfolds the grid. */

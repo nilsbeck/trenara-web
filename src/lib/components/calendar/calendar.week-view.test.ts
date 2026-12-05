@@ -73,7 +73,7 @@ function headingText(): string {
 function shownDays(): string[] {
 	return screen
 		.getAllByRole('button', { name: /^Select day/ })
-		.map((button) => button.textContent?.trim() ?? '');
+		.map((button) => button.querySelector('.leading-none')?.textContent?.trim() ?? '');
 }
 
 describe('folding the month into a week', () => {

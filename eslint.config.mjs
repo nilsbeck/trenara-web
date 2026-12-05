@@ -53,6 +53,12 @@ const bannedSyntax = [
 		selector: 'MemberExpression[property.name=/^hex_(training|graph|completed|text)$/]',
 		message:
 			'An upstream colour reaches a style attribute only through trainingColor (#lib/utils/hex-color); a block is coloured by kind with blockColor — see agents.md §3, XSS & sanitization.'
+	},
+	{
+		// The charts' scrub areas were silenced with these and stayed mouse-only.
+		selector: 'SvelteHTMLComment[value=/svelte-ignore\\s+a11y/]',
+		message:
+			'Fix the accessibility warning rather than silencing it: a control needs a role, a name and keys — agents.md §4, Accessibility.'
 	}
 ];
 

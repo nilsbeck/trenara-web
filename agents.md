@@ -37,6 +37,7 @@ it (§7).
 | DOMPurify reachable without `import()`; shell over its budget | `scripts/check-bundle.ts`, after `bun run build` | §7  |
 | `$app/stores` anywhere in the client build, dependencies too  | `scripts/check-bundle.ts`, after `bun run build` | §7  |
 | A `+server.ts`, load, util, schema or store without its test  | `scripts/check-tests.ts` (`bun run check:tests`) | §6  |
+| `<!-- svelte-ignore a11y_… -->`                               | a role, a name and keys                          | §4  |
 
 ## 3. Security Protocol (Strict)
 
@@ -287,6 +288,31 @@ draws only two of them lies during the third.
 - **Tag transient states with `data-testid`.** They exist for a few hundred
   milliseconds and are otherwise unreachable from a test.
 
+### Accessibility
+
+The charts were mouse-only for most of the app's life — a `<rect>` caught
+`mousemove`, a `svelte-ignore a11y` comment silenced the compiler, and no
+finger or keyboard could read a value — and the calendar's dots said
+_done_, _missed_ and _unplanned_ in colour alone. Neither showed up in a test.
+
+- **Anything that answers a pointer answers a key and a finger.** A chart's
+  scrub area is a `role="slider"` with `tabindex="0"`, `aria-valuenow` and an
+  `aria-valuetext` that reads the value out; it moves on `pointermove` (mouse,
+  pen and touch alike), steps with the arrow keys, Home and End, and lets go
+  on Escape and blur. The arithmetic is `#lib/utils/chart-scrub`, shared by all
+  three charts. The `<svg>` itself is `aria-hidden`: the slider is what is
+  read.
+- **Colour is never the only carrier.** A state drawn as a colour is also said
+  in words — the calendar cell's status is an `sr-only` description
+  (`aria-describedby`, worded by `#lib/utils/day-status`), and the selected
+  and current day are `aria-pressed` and `aria-current`.
+- **Fix the warning, do not silence it.** `svelte-ignore a11y_*` is refused by
+  lint (§2).
+- **Contrast is WCAG AA.** `e2e/accessibility.e2e.ts` runs axe over the login
+  page and the dashboard as they ship, so contrast is measured against the real
+  stylesheet; a token change that fails it is the token that moves. Text on
+  `primary` is `primary-foreground` (charcoal: white on this pink is 3.6:1).
+
 ## 5. Coding Standards & Linting
 
 - **Naming:** `kebab-case` for files/folders; `PascalCase` for Svelte components.
@@ -330,7 +356,7 @@ draws only two of them lies during the third.
   one week holding every matching case.
 - **Coverage:** thresholds live in `vitest.config.ts` and CI runs `test:coverage`, so they are a gate rather than a wish. They sit just under where the suite actually stands; raise them as coverage rises rather than lowering them to fit a change. Coverage counts **every** file under `src/` (`coverage.include`), loaded by a test or not — without it v8 reports only the files some test imported, so an untested module was absent rather than 0% and the totals described the tested part of the app.
 - **A test beside every endpoint, load and module** — `server.test.ts` beside a `+server.ts`, any `*.test.ts` beside a `+page`/`+layout` load, and `<name>.test.ts` beside a module in `#lib/utils`, `#lib/schemas`, `#lib/stores` and `#lib/server/*`. `bun run check:tests` fails on the file that has none. An exemption goes into `EXEMPT` in `scripts/check-tests.ts` with its reason. `src/test-utils/endpoint.ts` gives an endpoint test its event and `refusal()`.
-- **End-to-end:** `e2e/*.e2e.ts` (`bun run test:e2e`) drives the app as it ships — built with `--mode e2e`, served by `vite preview`, in Chromium — against `e2e/fake-trenara.ts`, which serves the captures in `docs/backend-api.md` and the mock week moved onto the current week. It covers signing in, the dashboard rendering and then responding to a tap (hydration), rating, logout and the offline page; every test fails on a page error, a 5xx, or a report to `/api/v1/client-error`. The only difference from production is the Trenara host, chosen at build time by `import.meta.env.MODE` in `client.ts` — no runtime variable, so a deployed build cannot be pointed elsewhere. A flow a runner depends on — especially one that broke once on a preview — gets a test here. A new upstream read on the dashboard needs a route in the fake, which answers anything it does not know with Trenara's own 404.
+- **End-to-end:** `e2e/*.e2e.ts` (`bun run test:e2e`) drives the app as it ships — built with `--mode e2e`, served by `vite preview`, in Chromium — against `e2e/fake-trenara.ts`, which serves the captures in `docs/backend-api.md` and the mock week moved onto the current week. It covers signing in, the dashboard rendering and then responding to a tap (hydration), rating, logout and the offline page, and axe's WCAG A/AA rules over the login page and dashboard; every test fails on a page error, a 5xx, or a report to `/api/v1/client-error`. The only difference from production is the Trenara host, chosen at build time by `import.meta.env.MODE` in `client.ts` — no runtime variable, so a deployed build cannot be pointed elsewhere. A flow a runner depends on — especially one that broke once on a preview — gets a test here. A new upstream read on the dashboard needs a route in the fake, which answers anything it does not know with Trenara's own 404.
 - **CI** (`.github/workflows/check.yml`) runs type-check, lint, the test-presence check, coverage, the visual render tests, a production build, the bundle budget and the end-to-end suite, on pushes and pull requests. A change that passes locally and not there is a change that is not finished.
 - **Trying a branch:** the maintainer tests branches as **Vercel preview deployments**, not with a local dev server. Anything meant to be seen or exercised by hand must therefore work in a production build: no `dev`-only code paths, no env-var flags to set, and diagnostics on screen rather than in a terminal.
 
@@ -824,6 +850,7 @@ the rule; they do not restate it.
 - [ ] `{#each}` keyed; `$effect` only for outside-Svelte sync (§4, §7)
 - [ ] any library used only on one branch is `import()`ed there, and `bun run check:bundle` passes (§7)
 - [ ] a state told apart by colour or layout is drawn in a `*.visual.test.ts`, and its new references were looked at (§6)
+- [ ] reachable by keyboard and touch, every colour also said in words, axe clean (§4, Accessibility)
 - [ ] `README.md` feature list updated if a runner can see it (below)
 
 **Any change**

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getCalendarStore, type CalendarDate } from '#lib/stores/calendar.svelte.js';
+	import { describeDayStatus } from '#lib/utils/day-status.js';
 
 	// `null` is a filler cell: the days before the 1st in the month grid, and the
 	// nothing there is to show for them.
@@ -31,6 +32,11 @@
 
 	const strengthStatus = $derived(date ? store.getTrainingStatusForDay(date, 'strength') : 'none');
 
+	// The dots in words, as the button's description: a dot's colour reaches
+	// no screen reader (`#lib/utils/day-status`).
+	const statusId = $props.id();
+	const statusText = $derived(describeDayStatus(runStatus, strengthStatus));
+
 	function handleClick() {
 		if (!date) return;
 		void store.selectDay(date);
@@ -45,16 +51,20 @@
 	class:text-foreground={isDay}
 	class:text-transparent={!isDay}
 	class:bg-calendar-selected={isSelected}
-	class:text-white={isSelected}
+	class:text-primary-foreground={isSelected}
 	class:font-semibold={isSelected || isToday}
 	class:bg-calendar-today={isToday && !isSelected}
 	class:hover:bg-muted={isDay && !isSelected && !isToday}
 	disabled={!isDay}
 	onclick={handleClick}
 	aria-label={date ? `Select day ${date.day}` : undefined}
+	aria-describedby={date ? statusId : undefined}
+	aria-pressed={date ? isSelected : undefined}
+	aria-current={isToday ? 'date' : undefined}
 >
 	{#if date}
 		<span class="leading-none">{date.day}</span>
+		<span id={statusId} class="sr-only">{statusText}</span>
 		<!--
 			Six pixels rather than four: a strength dot is split in half (status
 			colour and white, see `dot-split` in app.css), and two-pixel halves

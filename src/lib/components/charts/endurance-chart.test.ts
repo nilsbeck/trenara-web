@@ -41,14 +41,15 @@ function mount(props: Record<string, unknown> = {}) {
 }
 
 async function moveTo(container: HTMLElement, fraction: number) {
-	const svg = container.querySelector('svg[role="img"]') as SVGSVGElement;
+	const slider = container.querySelector('[role="slider"]') as HTMLElement;
+	const svg = slider.querySelector('svg') as SVGSVGElement;
 	svg.getBoundingClientRect = () =>
 		({ left: 0, top: 0, width: WIDTH, height: HEIGHT }) as unknown as DOMRect;
 
 	const plotWidth = WIDTH - PAD_LEFT - PAD_RIGHT;
-	const surface = container.querySelector('rect[fill="transparent"]') as SVGRectElement;
-	surface.dispatchEvent(
-		new MouseEvent('mousemove', {
+	// jsdom has no PointerEvent; the chart only reads `clientX` and `pointerType`.
+	slider.dispatchEvent(
+		new MouseEvent('pointermove', {
 			bubbles: true,
 			clientX: PAD_LEFT + plotWidth * fraction,
 			clientY: 100
@@ -135,5 +136,46 @@ describe('endurance chart', () => {
 		expect(container.textContent).toContain('No endurance readings yet');
 		// The icon beside the message is an svg of its own; the plot is not drawn.
 		expect(container.querySelector('svg[role="img"]')).toBeNull();
+	});
+});
+
+describe('endurance chart, without a pointer', () => {
+	afterEach(() => cleanup());
+
+	it('reads point by point with the arrow keys, saying each one aloud', async () => {
+		const { container } = mount();
+		const slider = container.querySelector('[role="slider"]') as HTMLElement;
+		expect(slider.getAttribute('aria-label')).toBe('Endurance shape over time');
+		expect(slider.tabIndex).toBe(0);
+
+		slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+		await tick();
+		expect(slider.getAttribute('aria-valuetext')).toMatch(/^Jan 5: Marathon 4.73x your 10K/);
+
+		slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+		await tick();
+		expect(slider.getAttribute('aria-valuenow')).toBe('2');
+		expect(slider.getAttribute('aria-valuetext')).toMatch(/^May 4:/);
+
+		slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		await tick();
+		expect(slider.getAttribute('aria-valuetext')).toBe('Use the arrow keys to read each point');
+	});
+
+	it('keeps the tooltip up when a finger lifts, and drops it when a mouse leaves', async () => {
+		const { container } = mount();
+		const slider = container.querySelector('[role="slider"]') as HTMLElement;
+		await moveTo(container, 0.5);
+		const leave = (pointerType: string) => {
+			const e = new MouseEvent('pointerleave');
+			Object.defineProperty(e, 'pointerType', { value: pointerType });
+			slider.dispatchEvent(e);
+		};
+		leave('touch');
+		await tick();
+		expect(slider.getAttribute('aria-valuetext')).not.toMatch(/arrow keys/);
+		leave('mouse');
+		await tick();
+		expect(slider.getAttribute('aria-valuetext')).toMatch(/arrow keys/);
 	});
 });
