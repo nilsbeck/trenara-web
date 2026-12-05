@@ -55,10 +55,16 @@
 >
 	{#if date}
 		<span class="leading-none">{date.day}</span>
+		<!--
+			Six pixels rather than four: a strength dot is split in half (status
+			colour and white, see `dot-split` in app.css), and two-pixel halves
+			could not be told apart on a phone.
+		-->
 		<div class="mt-0.5 flex gap-0.5">
 			{#if runStatus !== 'none'}
 				<span
-					class="block h-1 w-1 rounded-full"
+					class="block h-1.5 w-1.5 rounded-full"
+					data-dot="run"
 					class:bg-dot-scheduled={runStatus === 'scheduled'}
 					class:bg-dot-completed={runStatus === 'completed'}
 					class:bg-dot-missed={runStatus === 'missed'}
@@ -67,7 +73,8 @@
 			{/if}
 			{#if strengthStatus !== 'none'}
 				<span
-					class="block h-1 w-1 rounded-full"
+					class="dot-split block h-1.5 w-1.5 rounded-full"
+					data-dot="strength"
 					class:bg-dot-scheduled={strengthStatus === 'scheduled'}
 					class:bg-dot-completed={strengthStatus === 'completed'}
 					class:bg-dot-missed={strengthStatus === 'missed'}

@@ -42,7 +42,8 @@ function schedule(): Schedule {
 				blocks: []
 			} as unknown as ScheduledTraining
 		],
-		strength_trainings: [],
+		// Thursday: a strength session still to come.
+		strength_trainings: [{ id: 5, day: '2026-08-27', title: 'Core' }],
 		entries: [
 			// Monday: the planned run, done.
 			entry(1, '2026-08-24T07:00:00+02:00', 'run'),
@@ -87,5 +88,20 @@ describe('activities in the calendar', () => {
 		await waitFor(() => expect(dot(24, 'completed')).toBe(true));
 		expect(dot(25, 'unplanned')).toBe(true);
 		expect(dot(25, 'completed')).toBe(false);
+	});
+
+	it('splits a strength dot with white so it reads apart from a run', async () => {
+		render(Calendar, { props: { today: TODAY, schedule: schedule() } });
+
+		const cell = (day: number) => screen.getByRole('button', { name: `Select day ${day}` });
+		await waitFor(() => expect(cell(27).querySelector('[data-dot="strength"]')).not.toBeNull());
+
+		const strength = cell(27).querySelector('[data-dot="strength"]')!;
+		expect(strength.classList).toContain('dot-split');
+		expect(strength.classList).toContain('bg-dot-scheduled');
+
+		const run = cell(24).querySelector('[data-dot="run"]')!;
+		expect(run.classList).not.toContain('dot-split');
+		expect(run.classList).toContain('bg-dot-completed');
 	});
 });
