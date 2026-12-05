@@ -219,7 +219,7 @@
 		<div
 			class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/60 backdrop-blur-sm"
 		>
-			<Loader2 class="h-8 w-8 animate-spin text-primary" />
+			<Loader2 class="h-8 w-8 animate-spin text-primary-text" />
 		</div>
 	{/if}
 

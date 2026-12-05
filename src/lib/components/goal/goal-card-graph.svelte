@@ -144,7 +144,7 @@
 			<button
 				type="button"
 				onclick={() => reloadOnStaleChunk(new Error('goal card charts'))}
-				class="rounded-md px-3 py-1.5 text-sm font-medium text-primary hover:bg-muted"
+				class="rounded-md px-3 py-1.5 text-sm font-medium text-primary-text hover:bg-muted"
 			>
 				Reload
 			</button>

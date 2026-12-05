@@ -55,7 +55,7 @@
 			<span class="flex-1">{setting.label}</span>
 			<span
 				class="flex items-center gap-1.5 text-xs"
-				class:text-primary={setting.changed}
+				class:text-primary-text={setting.changed}
 				class:text-muted-foreground={!setting.changed}
 			>
 				{#if setting.awaiting}
@@ -124,7 +124,7 @@
 					<span class="flex-1">{setting.label}</span>
 					<span
 						class="text-xs"
-						class:text-primary={setting.changed}
+						class:text-primary-text={setting.changed}
 						class:text-muted-foreground={!setting.changed}>{setting.value}</span
 					>
 					<ChevronRight class="h-4 w-4 shrink-0 text-border" />

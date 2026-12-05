@@ -223,7 +223,7 @@
 						</p>
 					{/if}
 					{#if card.raceSeconds !== null && card.shownTraining?.training}
-						<p class="mt-0.5 text-xs text-primary" data-testid="race-target-note">
+						<p class="mt-0.5 text-xs text-primary-text" data-testid="race-target-note">
 							Your race time goal · Trenara planned {trenaraClock(
 								card.shownTraining.training.total_time_in_sec
 							)}
@@ -313,7 +313,7 @@
 			{#if card.shownTraining?.description}
 				<div class="flex gap-2">
 					<div class="mt-0.5 flex-shrink-0">
-						<MessageCircle class="h-4 w-4 text-primary" />
+						<MessageCircle class="h-4 w-4 text-primary-text" />
 					</div>
 					<div class="rounded-xl rounded-tl-none bg-muted px-3 py-2">
 						<p class="text-sm text-foreground leading-relaxed">{card.shownTraining.description}</p>
@@ -325,7 +325,7 @@
 			{#if entry?.notification?.content}
 				<div class="flex gap-2">
 					<div class="mt-0.5 flex-shrink-0">
-						<MessageCircle class="h-4 w-4 text-primary" />
+						<MessageCircle class="h-4 w-4 text-primary-text" />
 					</div>
 					<div class="rounded-xl rounded-tl-none bg-muted px-3 py-2">
 						<p class="text-sm text-foreground leading-relaxed">{entry.notification.content}</p>

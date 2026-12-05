@@ -38,6 +38,7 @@ it (§7).
 | `$app/stores` anywhere in the client build, dependencies too  | `scripts/check-bundle.ts`, after `bun run build` | §7  |
 | A `+server.ts`, load, util, schema or store without its test  | `scripts/check-tests.ts` (`bun run check:tests`) | §6  |
 | `<!-- svelte-ignore a11y_… -->`                               | a role, a name and keys                          | §4  |
+| `text-primary` as a class                                     | `text-primary-text`                              | §4  |
 | `fetch(…)` in a `.svelte` file                                | a view-model in `#lib/stores`                    | §4  |
 | A `.svelte` file over 450 lines                               | move logic into a view-model                     | §4  |
 
@@ -323,7 +324,10 @@ _done_, _missed_ and _unplanned_ in colour alone. Neither showed up in a test.
   which `src/app.css` attaches to the colour utility itself. White alone on
   this pink is 3.6:1; the outline is what passes axe, and removing it fails
   the login page. Charcoal passed but read as a smudge, and a deeper pink
-  behind white lost the brand colour, so both were tried and dropped.
+  behind white lost the brand colour, so both were tried and dropped. Pink
+  _as text_ is `text-primary-text`, a lighter shade of the same hue: the
+  primary is set for the fills and is 4.1:1 on a card, so lint refuses a bare
+  `text-primary`.
 
 ## 5. Coding Standards & Linting
 

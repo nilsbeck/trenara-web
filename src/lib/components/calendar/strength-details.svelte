@@ -26,7 +26,7 @@
 		<!-- Title -->
 		<div>
 			<div class="flex items-center gap-2">
-				<Dumbbell class="h-4 w-4 text-primary" />
+				<Dumbbell class="h-4 w-4 text-primary-text" />
 				<h3 class="text-base font-semibold text-foreground">{strengthData.title}</h3>
 			</div>
 			<p class="mt-0.5 text-xs text-muted-foreground">{selectedDate}</p>

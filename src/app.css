@@ -8,6 +8,13 @@
 	--color-background: hsl(220 18% 12%);
 	--color-foreground: hsl(220 14% 90%);
 	--color-primary: hsl(330 81% 60%);
+	/* Pink as text: the primary, lifted. The primary itself is 4.1:1 on a card
+	   and 3.7 on a muted panel, under WCAG's 4.5, because it is set for the
+	   pink fills (buttons, the selected day), which carry outlined white text
+	   and would lose it if they lightened. This shade passes on every ground
+	   pink text sits on: 6.4 on the page, 5.5 on a card, 5.0 on a muted panel,
+	   4.7 on a 15% pink tint. Same hue, so it reads as the same pink. */
+	--color-primary-text: hsl(330 81% 70%);
 	/* Near-white on pink, held by a thin deep-pink outline (the rule for
 	   `.text-primary-foreground` below). White alone on this pink is 3.6:1,
 	   under WCAG's 4.5 for body text; charcoal passed but read as a smudge on

@@ -53,7 +53,7 @@
 	onclick={open}
 	class="rounded-md p-2.5 transition-colors hover:bg-muted hover:text-foreground {init.currentSeconds !==
 	null
-		? 'text-primary'
+		? 'text-primary-text'
 		: 'text-muted-foreground'}"
 	aria-label="Set race time goal"
 	data-testid="race-target-button"

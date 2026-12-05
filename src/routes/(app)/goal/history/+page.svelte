@@ -47,7 +47,7 @@
 
 	<div class="rounded-lg border border-border bg-card shadow-sm p-6">
 		<div class="flex items-center gap-3 mb-6">
-			<Archive class="h-6 w-6 text-primary" />
+			<Archive class="h-6 w-6 text-primary-text" />
 			<h2 class="text-xl font-semibold text-card-foreground">Goal History</h2>
 		</div>
 
@@ -106,7 +106,7 @@
 										</span>
 									{:else}
 										<span
-											class="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+											class="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary-text"
 										>
 											In progress
 										</span>
