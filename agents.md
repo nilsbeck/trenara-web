@@ -319,7 +319,11 @@ _done_, _missed_ and _unplanned_ in colour alone. Neither showed up in a test.
 - **Contrast is WCAG AA.** `e2e/accessibility.e2e.ts` runs axe over the login
   page and the dashboard as they ship, so contrast is measured against the real
   stylesheet; a token change that fails it is the token that moves. Text on
-  `primary` is `primary-foreground` (charcoal: white on this pink is 3.6:1).
+  `primary` is `primary-foreground`: near-white with a thin deep-pink outline,
+  which `src/app.css` attaches to the colour utility itself. White alone on
+  this pink is 3.6:1; the outline is what passes axe, and removing it fails
+  the login page. Charcoal passed but read as a smudge, and a deeper pink
+  behind white lost the brand colour, so both were tried and dropped.
 
 ## 5. Coding Standards & Linting
 
