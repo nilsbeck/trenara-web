@@ -60,7 +60,7 @@
 {#snippet score()}
 	{#if entry.rpe != null}
 		<span
-			class="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-fill px-0.5 text-[10px] font-medium text-primary-foreground"
+			class="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-0.5 text-[10px] font-medium text-primary-foreground"
 		>
 			{entry.rpe}
 		</span>

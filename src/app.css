@@ -8,16 +8,11 @@
 	--color-background: hsl(220 18% 12%);
 	--color-foreground: hsl(220 14% 90%);
 	--color-primary: hsl(330 81% 60%);
-	/* Pink fills that carry text or an icon: buttons, badges, the selected day,
-	   the chat bubble. A deeper shade of the primary, because no light text
-	   passes on the primary itself — white on it is 3.6:1, under WCAG's 4.5 for
-	   body text, and axe (`e2e/accessibility.e2e.ts`) refuses it. Charcoal on
-	   it passed but read as a dark smudge on the brand colour. White on this
-	   one is 5.2:1. The primary stays as it is for everything that is not a
-	   fill under text — text-primary on the dark background, rings, dots,
-	   tints — where this darker pink would fail instead (2.8:1 on a card). */
-	--color-primary-fill: hsl(330 75% 46%);
-	--color-primary-foreground: hsl(0 0% 100%);
+	/* Charcoal on pink, not white: white on this pink is 3.6:1, under WCAG's
+	   4.5 for body text, and axe (`e2e/accessibility.e2e.ts`) refuses it. The
+	   pink stays as it is because it is also a text colour on the dark
+	   background, where a darker pink would fail instead. */
+	--color-primary-foreground: hsl(220 18% 12%);
 	--color-secondary: hsl(220 17% 20%);
 	--color-secondary-foreground: hsl(220 14% 90%);
 	--color-destructive: hsl(0 72% 51%);
@@ -49,7 +44,7 @@
 	   Running and strength share these four; a strength dot is told apart by
 	   its right half, drawn in `--color-dot-split` (`dot-split`, below), so a
 	   glance says which kind of day it is without a fifth hue to learn. */
-	--color-calendar-selected: hsl(330 75% 46%);
+	--color-calendar-selected: hsl(330 81% 60%);
 	--color-calendar-today: hsl(220 17% 24%);
 	--color-dot-scheduled: hsl(210 100% 70%);
 	--color-dot-completed: hsl(142 71% 45%);

@@ -62,10 +62,6 @@ const bannedSyntax = [
 	}
 ];
 
-/** A class list that puts `text-primary-foreground` on the bright `bg-primary`. */
-const PRIMARY_UNDER_TEXT =
-	'/(^|\\s)bg-primary(\\s|$)[\\s\\S]*text-primary-foreground|text-primary-foreground[\\s\\S]*(^|\\s)bg-primary(\\s|$)/';
-
 /** Everything above except the rules a given file is the sanctioned home of. */
 function bannedSyntaxExcept(...allowed) {
 	return [
@@ -209,15 +205,7 @@ export default tseslint.config(
 					selector: "CallExpression[callee.name='fetch']",
 					message:
 						'A view does not fetch: put the request in a #lib/stores view-model and test it there — agents.md §4, View and view-model.'
-				},
-				// White on the bright primary is 3.6:1; text sits on the deeper
-				// `primary-fill` instead (src/app.css). Charcoal was tried first and
-				// read as a smudge on the brand colour.
-				...['SvelteLiteral', 'Literal'].map((node) => ({
-					selector: `${node}[value=${PRIMARY_UNDER_TEXT}]`,
-					message:
-						'Text on pink sits on bg-primary-fill, not bg-primary: white on the bright primary is 3.6:1 — agents.md §4, Accessibility.'
-				}))
+				}
 			]
 		}
 	},

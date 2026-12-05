@@ -170,7 +170,7 @@
 	<button
 		type="button"
 		onclick={toggle}
-		class="relative flex h-14 w-14 items-center justify-center rounded-full bg-primary-fill text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
+		class="relative flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
 		aria-label={chat.bubbleLabel}
 	>
 		{#if chat.isOpen}

@@ -62,7 +62,7 @@
 	class="flex h-[480px] w-[360px] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-xl"
 >
 	<!-- Header -->
-	<div class="flex items-center justify-between border-b border-border bg-primary-fill px-4 py-3">
+	<div class="flex items-center justify-between border-b border-border bg-primary px-4 py-3">
 		<h3 class="text-sm font-semibold text-primary-foreground">
 			{chat.selectedThread ? chat.selectedThread.title : 'Chat'}
 		</h3>
@@ -96,7 +96,7 @@
 					</div>
 					{#if threadUnreadLabel}
 						<span
-							class="mt-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-fill px-1.5 text-xs font-medium text-primary-foreground"
+							class="mt-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground"
 						>
 							{threadUnreadLabel}
 						</span>
@@ -126,7 +126,7 @@
 						<div class="flex justify-end">
 							<div class="flex max-w-[80%] flex-col items-end">
 								<div
-									class="rounded-2xl rounded-br-sm bg-primary-fill px-3 py-2 text-sm text-primary-foreground"
+									class="rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-foreground"
 								>
 									<div class="chat-content">
 										{#if message.body_html && chat.sanitize}
@@ -237,7 +237,7 @@
 						type="submit"
 						disabled={chat.sending || !chat.draft.trim()}
 						aria-label="Send message"
-						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-fill text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
+						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
 					>
 						{#if chat.sending}
 							<Loader2 class="h-4 w-4 animate-spin" />

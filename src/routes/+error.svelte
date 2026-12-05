@@ -208,7 +208,7 @@
 				     only thing that changes the outcome. -->
 				<a
 					href={signInHref}
-					class="inline-flex items-center justify-center gap-2 rounded-md bg-primary-fill px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+					class="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
 				>
 					<LogIn class="h-4 w-4" aria-hidden="true" />
 					Sign in again
@@ -218,7 +218,7 @@
 					type="button"
 					onclick={retry}
 					disabled={retrying}
-					class="inline-flex items-center justify-center gap-2 rounded-md bg-primary-fill px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+					class="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
 				>
 					{#if retrying}
 						<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />

@@ -40,7 +40,7 @@
 		<h1 class="text-2xl font-bold text-foreground">News</h1>
 		{#if feed.newCount > 0}
 			<span
-				class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-fill px-1.5 text-xs font-medium text-primary-foreground"
+				class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground"
 			>
 				{feed.newCount} new
 			</span>
@@ -64,7 +64,7 @@
 						<h2 class="text-lg font-semibold text-card-foreground">{item.title}</h2>
 						{#if unread}
 							<span
-								class="mt-0.5 shrink-0 rounded-full bg-primary-fill px-2 py-0.5 text-xs font-medium text-primary-foreground"
+								class="mt-0.5 shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground"
 							>
 								New
 							</span>

@@ -38,7 +38,6 @@ it (§7).
 | `$app/stores` anywhere in the client build, dependencies too  | `scripts/check-bundle.ts`, after `bun run build` | §7  |
 | A `+server.ts`, load, util, schema or store without its test  | `scripts/check-tests.ts` (`bun run check:tests`) | §6  |
 | `<!-- svelte-ignore a11y_… -->`                               | a role, a name and keys                          | §4  |
-| `bg-primary` under `text-primary-foreground`                  | `bg-primary-fill`                                | §4  |
 | `fetch(…)` in a `.svelte` file                                | a view-model in `#lib/stores`                    | §4  |
 | A `.svelte` file over 450 lines                               | move logic into a view-model                     | §4  |
 
@@ -320,12 +319,7 @@ _done_, _missed_ and _unplanned_ in colour alone. Neither showed up in a test.
 - **Contrast is WCAG AA.** `e2e/accessibility.e2e.ts` runs axe over the login
   page and the dashboard as they ship, so contrast is measured against the real
   stylesheet; a token change that fails it is the token that moves. Text on
-  pink is `primary-foreground` (white) on `bg-primary-fill`, a deeper shade of
-  the primary, never on `bg-primary` itself: white on the bright pink is
-  3.6:1, and charcoal, which passed, read as a smudge on the brand colour. The
-  bright `primary` stays for text, rings, dots and tints on the dark ground,
-  where the deeper shade would fail. Lint refuses `text-primary-foreground`
-  beside a bare `bg-primary`.
+  `primary` is `primary-foreground` (charcoal: white on this pink is 3.6:1).
 
 ## 5. Coding Standards & Linting
 
