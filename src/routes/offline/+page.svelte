@@ -98,16 +98,20 @@
 
 <!--
 	One line, pinned to the top, because the one thing a runner must not lose
-	track of on this page is that none of it is live.
+	track of on this page is that none of it is live. A solid bar with white
+	text rather than a tinted line: it has to register at a glance, before the
+	runner reads a single date in the plan below it. It stays the same colour
+	once the connection is back — the plan on screen is still a copy until the
+	page reloads.
 -->
 <div
-	class="sticky top-0 z-20 flex items-center gap-2 border-b border-warning/30 bg-background/95 px-4 py-1.5 text-xs backdrop-blur-sm"
+	class="sticky top-0 z-20 flex items-center gap-3 bg-warning px-4 py-3 text-sm text-warning-foreground shadow-md"
 	role="status"
 	data-testid="offline-banner"
 >
-	<CloudOff class="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
-	<span class="min-w-0 flex-1 truncate text-muted-foreground">
-		<span class="font-medium text-warning">{status}</span>
+	<CloudOff class="h-5 w-5 shrink-0" aria-hidden="true" />
+	<span class="min-w-0 flex-1 truncate">
+		<span class="font-semibold">{status}</span>
 		{#if dataFrom !== null}
 			· Data from
 			<time datetime={new Date(dataFrom).toISOString()} data-testid="offline-saved-at"
@@ -125,7 +129,10 @@
 	<a
 		href={LIVE_PAGE}
 		data-sveltekit-reload
-		class="shrink-0 font-medium {connection === 'back' ? 'text-primary' : 'text-foreground'}"
+		class="shrink-0 rounded-md border border-warning-foreground/70 px-2.5 py-0.5 font-semibold {connection ===
+		'back'
+			? 'bg-warning-foreground text-warning'
+			: ''}"
 	>
 		{connection === 'back' ? 'Reload' : 'Retry'}
 	</a>
