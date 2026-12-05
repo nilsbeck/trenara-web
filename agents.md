@@ -150,6 +150,17 @@ What follows is the design as it actually stands.
   request's headers — keep it that way when adding a field to one. A database
   error is logged with its message only (`storageFailed` does this); its
   details name columns.
+- **Errors in the browser reach the server log.** `hooks.client.ts` sends
+  what `handleError` sees, and what a `window` `error` or
+  `unhandledrejection` listener sees, to `POST /api/v1/client-error`
+  (`#lib/utils/client-error`) with `sendBeacon`. The report carries the
+  route _id_, never the path (a share link's path is its secret), and the
+  build; the endpoint logs it under the Trenara id. It is capped at five a
+  page in the browser and twenty a minute per runner on the server, and it
+  is signed-in only, like all of `/api`, so it is never an anonymous write
+  into the log. A browser failure that the maintainer has to see on their
+  own screen to know about is the gap this closes; do not answer one with
+  `console.error` alone.
 - **CSRF:** the mutations are JSON `+server.ts` routes, not Form Actions, and
   they are protected all the same. SvelteKit's origin check rejects a
   cross-origin `POST`/`PUT`/`DELETE` carrying any of the three form content

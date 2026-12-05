@@ -150,3 +150,12 @@ export const storageWrites = new RateLimiter({ limit: 30, windowMs: 60 * 1000 })
  * the same honest caveat as the limiters above.
  */
 export const shareViews = new RateLimiter({ limit: 60, windowMs: 60 * 1000 });
+
+/**
+ * Error reports from the browser (`POST /api/v1/client-error`), per user.
+ *
+ * The page caps itself at five a load; this is what holds when something
+ * other than the page is posting. Each report is a log line, and a log is
+ * worth nothing once one runner can fill it.
+ */
+export const clientErrors = new RateLimiter({ limit: 20, windowMs: 60 * 1000 });
