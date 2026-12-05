@@ -870,6 +870,9 @@ the rule; they do not restate it.
 
 - One concern per pull request. A fix to drift found on the way goes in its
   own commit.
+- A pull request fills in `.github/pull_request_template.md`, which is the
+  "Done means" list above by kind of change. CI proves the commands pass; the
+  list is for what it cannot see.
 - Commit subjects are imperative and sentence-case, with no `feat:`/`fix:`
   prefix ("Cap forecast gain at the current gap to goal"). The body says why,
   and how the change was verified.

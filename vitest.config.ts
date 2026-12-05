@@ -64,14 +64,15 @@ export default defineConfig({
 			 * Those figures counted only the files a test loaded (see `include`
 			 * above). Counting every file, the suite stood at 84.9 / 78.8 / 85.6 /
 			 * 88.2; the eighteen endpoint tests, the history writer and the pages
-			 * nobody tested brought it to 87.9 / 80.0 / 88.0 / 90.8, and the
-			 * floors sit just under that.
+			 * nobody tested brought it to 87.9 / 80.0 / 88.0 / 90.8. Moving the
+			 * views' requests into tested view-models brought it to 90.7 / 81.7 /
+			 * 90.6 / 93.3, and the floors sit just under that.
 			 */
 			thresholds: {
-				statements: 87,
-				branches: 79,
-				functions: 87,
-				lines: 90
+				statements: 90,
+				branches: 81,
+				functions: 90,
+				lines: 93
 			}
 		}
 	}
