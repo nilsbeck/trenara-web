@@ -92,6 +92,11 @@ shown.
   different session the coach accepts that day.
 - **Change intensity, distance and cool-down**, in the steps the coach allows for that session.
 - **Change the race pacing plan.**
+- **Set your own race time goal** when your forecast has moved away from the goal you set months
+  ago: on the race, pick your current forecast, Trenara's own time, or any time you type, and nudge
+  it a second a kilometre at a time. Every split of the race plan is redrawn for that finish time,
+  keeping the pacing plan's shape, here and on the offline plan. It is kept on this device only —
+  your goal in Trenara does not change.
 - **Change the shoes** you will run in, from your locker.
 - **Set the terrain**: surface (road, athletics track, treadmill, dirt road, single track), the
   elevation band, and the climb in metres — which is checked against the session distance and tells

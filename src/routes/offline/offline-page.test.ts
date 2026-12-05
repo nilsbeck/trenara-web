@@ -351,3 +351,62 @@ describe('refreshing the offline page', () => {
 		expect(screen.getByText('November 2026')).toBeTruthy();
 	});
 });
+
+describe('the offline page on race day', () => {
+	// The race on today's date, as the calendar kept it.
+	const race = training(50, '2026-11-25', 'Valencia 42k', {
+		can_change_pacing_plan: true,
+		training: {
+			total_distance: '42km',
+			total_distance_value: 42,
+			total_time: '02:50:39',
+			total_time_in_sec: 10239,
+			core_time_in_sec: 10239,
+			blocks: [
+				{
+					order: 1,
+					type: 'run',
+					time: '02:50:39',
+					time_in_sec: 10239,
+					distance_value: 42,
+					distance_unit: 'km',
+					pace: '04:04 min/km',
+					pace_value: 244,
+					pace_unit: 'min/km',
+					text: 'Run 42km in 02:50:39 (04:04 min/km)'
+				}
+			]
+		}
+	});
+	const racePlan: OfflinePlan = {
+		version: 2,
+		savedAt: SAVED_AT,
+		months: [{ month: '2026-11', schedule: schedule({ trainings: [race] }) }]
+	};
+
+	beforeEach(() => {
+		localStorage.setItem(OFFLINE_PLAN_KEY, JSON.stringify(racePlan));
+	});
+
+	afterEach(() => {
+		document.cookie = 'race-target=; Path=/; Max-Age=0';
+	});
+
+	it('draws the race for the time chosen on this device, with nothing to change it', () => {
+		document.cookie = 'race-target=50:10680; Path=/';
+		render(OfflinePage);
+
+		expect(screen.getByText('42km · 02:58:00')).toBeTruthy();
+		expect(screen.getByText('Run 42km in 02:58:00 (04:14 min/km)')).toBeTruthy();
+		expect(screen.getByTestId('race-target-note').textContent).toContain(
+			'Trenara planned 02:50:39'
+		);
+		expect(screen.queryByRole('button', { name: 'Set race time goal' })).toBeNull();
+	});
+
+	it("draws Trenara's plan without one", () => {
+		render(OfflinePage);
+		expect(screen.getByText('Run 42km in 02:50:39 (04:04 min/km)')).toBeTruthy();
+		expect(screen.queryByTestId('race-target-note')).toBeNull();
+	});
+});

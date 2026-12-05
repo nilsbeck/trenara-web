@@ -138,6 +138,16 @@ describe('dashboard load', () => {
 		expect((await load(makeEvent())).openingView).toBe('month');
 	});
 
+	it('hands the race card the time chosen on this device, and nothing else from the cookie', async () => {
+		expect(
+			(await load(makeEvent({ cookies: { 'race-target': '9001:10680' } }))).raceTarget
+		).toEqual({ trainingId: 9001, seconds: 10680 });
+		expect(
+			(await load(makeEvent({ cookies: { 'race-target': '9001:<script>' } }))).raceTarget
+		).toBeNull();
+		expect((await load(makeEvent())).raceTarget).toBeNull();
+	});
+
 	it('answers without waiting for the history write, and hands it to afterResponse', async () => {
 		// A write that never finishes: the old load awaited it and hung here.
 		const pending = new Promise<void>(() => {});

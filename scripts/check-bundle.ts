@@ -65,6 +65,7 @@ const LAZY_ONLY = [
 	},
 	{ name: 'rating dialog', marker: 'Rate Perceived Exertion' },
 	{ name: 'treadmill mode', marker: 'No instructions available for this training' },
+	{ name: 'race time dialog', marker: 'your goal in Trenara does not change' },
 	// The chat window behind the bubble. The bubble and its badge are in the
 	// shell; the window is warmed once idle and mounted on the first tap.
 	{ name: 'chat window', marker: 'This conversation is read-only.' },

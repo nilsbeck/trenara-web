@@ -33,6 +33,15 @@
 	import { intelligenceParagraphs } from '#lib/utils/intelligence.js';
 	import { findTurnaround } from '#lib/utils/turnaround.js';
 	import { trainingColor } from '#lib/utils/hex-color.js';
+	import RaceTargetModal from '#lib/components/modals/race-target-modal.svelte';
+	import { RaceTargetStore } from '#lib/stores/race-target.svelte.js';
+	import {
+		forecastForRace,
+		isGoalRace,
+		trenaraClock,
+		type RaceTarget
+	} from '#lib/utils/race-target.js';
+	import { sessionDistanceUnit } from '#lib/utils/treadmill-instructions.js';
 	import {
 		activityIcon,
 		cooldownBlockIndex,
@@ -52,7 +61,9 @@
 		isLoading,
 		onScheduleChanged,
 		onTrainingChanged,
-		onEntryChanged
+		onEntryChanged,
+		raceTarget = null,
+		raceForecast = null
 	}: {
 		selectedDate: string | null;
 		training: ScheduledTraining | null;
@@ -63,6 +74,14 @@
 		onTrainingChanged?: (training: ScheduledTraining) => void;
 		/** A rating came back with the whole entry; the week needs that copy. */
 		onEntryChanged?: (entry: Entry) => void;
+		/**
+		 * The race time chosen on this device, as the page's load read it from
+		 * its cookie — for the server's render. The browser reads the cookie
+		 * itself (`RaceTargetStore`).
+		 */
+		raceTarget?: RaceTarget | null;
+		/** The coach's forecast for the goal, and the distance it is over. */
+		raceForecast?: { seconds: number; distance: number | null } | null;
 	} = $props();
 
 	// True when the entry exists but has no RPE rating yet
@@ -120,6 +139,36 @@
 
 	// The detail once it lands, the week's copy until then.
 	const shownTraining = $derived(detailStore.detail ?? training);
+
+	// ── Race time goal ─────────────────────────────────────────────
+	//
+	// On the goal race only: the finish time the runner has chosen on this
+	// device, and the session redrawn for it (`#lib/utils/race-target`).
+	// `drawnTraining` is for display — the plan, the summary, the metrics, the
+	// treadmill steps. Everything that writes keeps reading `shownTraining` and
+	// `setupTraining`, which are Trenara's, so nothing redrawn here can reach a
+	// request. Seeded once, during setup, so the server draws the card with it.
+	// svelte-ignore state_referenced_locally
+	const raceTargets = new RaceTargetStore(raceTarget);
+
+	const drawnTraining = $derived(raceTargets.shown(shownTraining));
+	const raceSeconds = $derived(raceTargets.secondsFor(shownTraining));
+	const canSetRaceTime = $derived(entry === null && isGoalRace(shownTraining));
+	const raceInit = $derived.by(() => {
+		const plan = shownTraining?.training;
+		if (!plan) return null;
+		const distance = plan.total_distance_value ?? plan.total_distance_in_km ?? 0;
+		return {
+			plannedSeconds: plan.total_time_in_sec,
+			forecastSeconds: forecastForRace(
+				raceForecast?.seconds,
+				raceForecast?.distance,
+				distance || null
+			),
+			currentSeconds: raceSeconds,
+			distance
+		};
+	});
 
 	// Only before the run: the note explains today's adjusted distance and
 	// offers to shorten it, which is no longer true of a session already done.
@@ -385,19 +434,35 @@
 							brackets. It is the first thing a runner checks about a session.
 						-->
 						<p class="mt-0.5 text-xs tabular-nums text-muted-foreground">
-							{sessionSummary(shownTraining)}
+							{sessionSummary(drawnTraining ?? shownTraining)}
 						</p>
 					{/if}
-					{#if shownTraining && !entry}
-						<SessionShapeBar training={shownTraining} />
+					{#if raceSeconds !== null && shownTraining?.training}
+						<p class="mt-0.5 text-xs text-primary" data-testid="race-target-note">
+							Your race time goal · Trenara planned {trenaraClock(
+								shownTraining.training.total_time_in_sec
+							)}
+						</p>
+					{/if}
+					{#if drawnTraining && !entry}
+						<SessionShapeBar training={drawnTraining} />
 					{/if}
 				</div>
 			</div>
 
 			<!-- Action buttons -->
 			<div class="flex items-center gap-1.5 shrink-0">
-				{#if canUseTreadmillMode && shownTraining}
-					<TreadmillMode training={shownTraining} />
+				{#if canSetRaceTime && raceInit && shownTraining}
+					{@const raceId = shownTraining.id}
+					<RaceTargetModal
+						init={raceInit}
+						unit={sessionDistanceUnit(shownTraining)}
+						onsave={(seconds) => raceTargets.save(raceId, seconds)}
+						onreset={() => raceTargets.reset()}
+					/>
+				{/if}
+				{#if canUseTreadmillMode && drawnTraining}
+					<TreadmillMode training={drawnTraining} />
 				{/if}
 				{#if entry && training}
 					<GiveFeedbackModal {training} {entry} onRated={onEntryChanged} readonly={ratingSettled} />
@@ -626,9 +691,9 @@
 			{/if}
 
 			<!-- Training blocks -->
-			{#if shownTraining?.training?.blocks && shownTraining.training.blocks.length > 0}
+			{#if drawnTraining?.training?.blocks && drawnTraining.training.blocks.length > 0}
 				<SessionBlocks
-					blocks={shownTraining.training.blocks}
+					blocks={drawnTraining.training.blocks}
 					{cooldownIndex}
 					{cooldownNeedsOwnRow}
 					{cooldownRemoved}
@@ -697,7 +762,7 @@
 									</td>
 									{#if training}
 										<td class="px-3 py-2 text-right text-foreground">
-											{shownTraining?.training?.total_time ?? '-'}
+											{drawnTraining?.training?.total_time ?? '-'}
 										</td>
 									{/if}
 									{#if entry}

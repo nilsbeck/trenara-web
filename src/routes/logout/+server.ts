@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { TokenManager } from '#lib/server/auth/token-manager.js';
+import { RACE_TARGET_COOKIE } from '#lib/utils/race-target.js';
 
 /**
  * Ends the session.
@@ -17,5 +18,8 @@ import { TokenManager } from '#lib/server/auth/token-manager.js';
  */
 export const POST: RequestHandler = async ({ cookies }) => {
 	await TokenManager.getInstance().logout(cookies);
+	// The race time chosen on this device is about this runner's race, and the
+	// next person to sign in here is not necessarily them (`race-target.ts`).
+	cookies.delete(RACE_TARGET_COOKIE, { path: '/' });
 	redirect(303, '/login');
 };

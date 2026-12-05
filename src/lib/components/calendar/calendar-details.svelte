@@ -6,6 +6,16 @@
 	import TrainingDetails from './training-details.svelte';
 	import StrengthDetails from './strength-details.svelte';
 	import NutritionDetails from './nutrition-details.svelte';
+	import type { RaceTarget } from '#lib/utils/race-target.js';
+
+	let {
+		raceTarget = null,
+		raceForecast = null
+	}: {
+		/** Handed through to the race card; see `training-details.svelte`. */
+		raceTarget?: RaceTarget | null;
+		raceForecast?: { seconds: number; distance: number | null } | null;
+	} = $props();
 
 	const store = getCalendarStore();
 
@@ -190,6 +200,8 @@
 					}}
 					onTrainingChanged={(updated) => store.replaceTraining(updated)}
 					onEntryChanged={(updated) => store.replaceEntry(updated)}
+					{raceTarget}
+					{raceForecast}
 				/>
 			{:else if activeTab === Tab.Strength}
 				<StrengthDetails
