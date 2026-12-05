@@ -7,6 +7,7 @@
 	import DashboardColumns from '#lib/components/dashboard/dashboard-columns.svelte';
 	import DashboardCards from '#lib/components/dashboard/dashboard-cards.svelte';
 	import { saveOfflineCards } from '#lib/utils/offline-plan.js';
+	import { timeStringToSeconds } from '#lib/utils/format.js';
 
 	let { data }: { data: PageServerData } = $props();
 
@@ -22,6 +23,13 @@
 	// goal and stats, never the chart, and this keeps that unchanged rather
 	// than reaching for a third endpoint response to widen it.
 	const history = $derived(data.history);
+
+	// What the race-time dialog offers as the forecast: the coach's prediction
+	// over the goal's distance, which the dialog carries to the race's own.
+	const raceForecast = $derived.by(() => {
+		const seconds = timeStringToSeconds(userStats?.best_times?.time_for_goal);
+		return seconds > 0 ? { seconds, distance: goal?.distance_value ?? null } : null;
+	});
 
 	// What the cards draw, kept on the device for the offline page
 	// (`#lib/utils/offline-plan`); the calendar keeps the months itself.
@@ -71,6 +79,8 @@
 			today={new Date()}
 			schedule={data.schedule}
 			openingView={data.openingView}
+			raceTarget={data.raceTarget}
+			{raceForecast}
 			{refreshPageData}
 		/>
 	{/snippet}

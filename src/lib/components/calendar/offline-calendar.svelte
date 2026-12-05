@@ -11,6 +11,7 @@
 	import CalendarGrid from './calendar-grid.svelte';
 	import StrengthDetails from './strength-details.svelte';
 	import TrainingSummary from './training-summary.svelte';
+	import { applyRaceTarget, readRaceTargetCookie, targetFor } from '#lib/utils/race-target.js';
 
 	/**
 	 * The calendar, drawn from the plan kept on this device, with nothing on it
@@ -63,6 +64,13 @@
 
 	const notSaved = $derived(store.error instanceof MonthNotSavedError);
 	const training = $derived(store.filteredTrainings[0] ?? null);
+
+	// The race time chosen on this device, drawn here as on the dashboard: a
+	// race run without signal is exactly when this page is open. The cookie is
+	// read once — this page changes nothing, so there is no later copy.
+	const raceTarget = typeof document !== 'undefined' ? readRaceTargetCookie(document.cookie) : null;
+	const raceSeconds = $derived(targetFor(training, raceTarget));
+	const drawnTraining = $derived(training ? applyRaceTarget(training, raceSeconds) : null);
 	const entry = $derived(store.selectedRunEntries[0] ?? null);
 	const strength = $derived(store.filteredStrengthTrainings[0] ?? null);
 
@@ -116,7 +124,11 @@
 						isLoading={false}
 					/>
 				{:else}
-					<TrainingSummary {training} {entry} />
+					<TrainingSummary
+						training={drawnTraining}
+						{entry}
+						plannedTime={raceSeconds !== null ? (training?.training?.total_time ?? null) : null}
+					/>
 				{/if}
 			</div>
 		</div>

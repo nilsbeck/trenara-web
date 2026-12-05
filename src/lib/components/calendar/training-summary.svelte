@@ -29,10 +29,17 @@
 	 */
 	let {
 		training,
-		entry
+		entry,
+		plannedTime = null
 	}: {
 		training: ScheduledTraining | null;
 		entry: Entry | null;
+		/**
+		 * Trenara's own time for the race, when `training` has been redrawn for
+		 * a race time chosen on this device (`#lib/utils/race-target`). Text
+		 * only: the time is chosen on the dashboard, never here.
+		 */
+		plannedTime?: string | null;
 	} = $props();
 
 	const colour = $derived(training ? trainingColor(training) : null);
@@ -72,6 +79,11 @@
 					<p class="mt-0.5 text-xs tabular-nums text-muted-foreground">
 						{sessionSummary(training)}
 					</p>
+					{#if plannedTime}
+						<p class="mt-0.5 text-xs text-primary" data-testid="race-target-note">
+							Your race time goal · Trenara planned {plannedTime}
+						</p>
+					{/if}
 					{#if !entry}
 						<SessionShapeBar {training} />
 					{/if}

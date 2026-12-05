@@ -170,6 +170,16 @@ What follows is the design as it actually stands.
   fetches nothing) and the day is drawn by `training-summary.svelte`, which
   has no control and must never gain one. Colours go through `trainingColor`
   as everywhere else.
+- **A race time chosen on the device is a display preference, not data.**
+  `#lib/utils/race-target` keeps the finish time a runner picks for their
+  goal race in a cookie (`race-target`, `<training id>:<seconds>`, not
+  `HttpOnly` because the browser writes it) so the server can draw the race
+  card with it. It is never sent to Trenara, never stored in Supabase, and
+  never touches the shared page or the goal card; it only redraws the race
+  session's splits for display (`applyRaceTarget`), and everything that
+  writes keeps reading Trenara's own copy. The server reads only the two
+  numbers out of it. Logout deletes it and the login page clears it, as with
+  the offline plan.
 - **Everything that touches Trenara or Supabase runs on the server.** The
   browser talks only to this app (`connect-src 'self'`); it never holds a
   Trenara token, a Supabase key, or a URL on either host.

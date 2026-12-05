@@ -3,6 +3,7 @@
 	import type { ActionData, PageData } from './$types';
 	import { Loader2 } from '@lucide/svelte';
 	import { clearOfflinePlan } from '#lib/utils/offline-plan.js';
+	import { clearRaceTarget } from '#lib/utils/race-target.js';
 
 	let formLoading = $state(false);
 	let { form, data }: { form: ActionData; data: PageData } = $props();
@@ -12,9 +13,12 @@
 	// offline use (`#lib/utils/offline-plan`) goes. It lives in this browser's
 	// storage, out of the server's reach, and would otherwise be the one piece
 	// of the last runner's plan to outlive their session. Storage is outside
-	// Svelte; hence an effect.
+	// Svelte; hence an effect. The race time chosen on this device goes with it
+	// (`#lib/utils/race-target`): logout removes it on the server, and this
+	// covers a session that ended without the button.
 	$effect(() => {
 		clearOfflinePlan();
+		clearRaceTarget();
 	});
 </script>
 

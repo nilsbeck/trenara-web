@@ -12,6 +12,7 @@
 	import { saveOfflinePlan } from '#lib/utils/offline-plan.js';
 	import { openingViewCookie, type OpeningView } from '#lib/utils/opening-view.js';
 	import type { Schedule } from '#lib/server/trenara/types.js';
+	import type { RaceTarget } from '#lib/utils/race-target.js';
 	import CalendarHeader from './calendar-header.svelte';
 	import CalendarGrid from './calendar-grid.svelte';
 	import CalendarDetails from './calendar-details.svelte';
@@ -21,6 +22,8 @@
 		today,
 		schedule,
 		openingView = 'month',
+		raceTarget = null,
+		raceForecast = null,
 		refreshPageData
 	}: {
 		today: Date;
@@ -32,6 +35,9 @@
 		 * is live.
 		 */
 		openingView?: OpeningView;
+		/** Handed through to the race card; see `training-details.svelte`. */
+		raceTarget?: RaceTarget | null;
+		raceForecast?: { seconds: number; distance: number | null } | null;
 		/**
 		 * Re-runs the page's `load`. Passed in rather than reached for here so
 		 * the calendar stays usable outside a route that has one.
@@ -222,5 +228,5 @@
 		<CalendarGrid />
 	</div>
 
-	<CalendarDetails />
+	<CalendarDetails {raceTarget} {raceForecast} />
 </div>

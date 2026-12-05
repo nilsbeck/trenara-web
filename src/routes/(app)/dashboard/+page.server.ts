@@ -5,6 +5,7 @@ import { afterResponse } from '#lib/server/after-response.js';
 import { timed } from '#lib/server/timing.js';
 import { startDashboardReads } from '#lib/server/dashboard/reads.js';
 import { OPENING_VIEW_COOKIE, openingViewFor } from '#lib/utils/opening-view.js';
+import { parseRaceTarget, RACE_TARGET_COOKIE } from '#lib/utils/race-target.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ cookies, locals, request, isDataRequest }) => {
@@ -81,6 +82,13 @@ export const load: PageServerLoad = async ({ cookies, locals, request, isDataReq
 		 * rather than in the browser so the server draws the week a phone will
 		 * fold to anyway, instead of a month it collapses after hydrating.
 		 */
-		openingView: openingViewFor(cookies.get(OPENING_VIEW_COOKIE), request.headers)
+		openingView: openingViewFor(cookies.get(OPENING_VIEW_COOKIE), request.headers),
+		/**
+		 * The race time the runner chose on this device, so the server draws
+		 * the race card with it rather than the browser swapping it in after
+		 * hydrating (`#lib/utils/race-target`). Only the two numbers are read;
+		 * anything else in the cookie is ignored.
+		 */
+		raceTarget: parseRaceTarget(cookies.get(RACE_TARGET_COOKIE))
 	};
 };
