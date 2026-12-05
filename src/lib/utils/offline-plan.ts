@@ -1,5 +1,5 @@
 import type { Goal, Schedule, UserStats } from '#lib/server/trenara/types.js';
-import type { ChartDataPoint } from '#lib/components/charts/prediction-chart.svelte';
+import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
 import { isRenderableStats } from './user-stats';
 
 /**

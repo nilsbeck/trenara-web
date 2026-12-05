@@ -1,6 +1,6 @@
 import { untrack } from 'svelte';
 import type { Goal, UserStats } from '#lib/server/trenara/types.js';
-import type { ChartDataPoint } from '#lib/components/charts/prediction-chart.svelte';
+import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
 import { readWeekDistance, readGoalDistance } from '#lib/utils/distance-graph.js';
 import {
 	forecast,

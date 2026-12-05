@@ -11,7 +11,7 @@
 	} from '@lucide/svelte';
 	import PredictionStats from './prediction-stats.svelte';
 	import GoalCardGraph from './goal-card-graph.svelte';
-	import type { ChartDataPoint } from '#lib/components/charts/prediction-chart.svelte';
+	import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
 	import {
 		createGoalCardModel,
 		type GoalCardGoal,

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { render, cleanup, screen, waitFor } from '@testing-library/svelte';
 import GoalCard from './goal-card.svelte';
 import type { Goal, UserStats } from '#lib/server/trenara/types.js';
-import type { ChartDataPoint } from '#lib/components/charts/prediction-chart.svelte';
+import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
 import { secondsToTimeString, secondsToPaceString } from '#lib/utils/format.js';
 import { isoWeekStart } from '#lib/utils/plan-weeks.js';
 import { mondayOf, toLocalDateString } from '#lib/utils/date.js';

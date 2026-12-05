@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGoalCardModel, type GoalCardInput } from './goal-card.svelte';
-import type { ChartDataPoint } from '#lib/components/charts/prediction-chart.svelte';
+import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
 
 /**
  * The goal card's model, read directly — what used to be reachable only by
