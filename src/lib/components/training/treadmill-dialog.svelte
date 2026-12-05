@@ -126,7 +126,7 @@
 		<div class="flex min-w-0 items-center gap-2">
 			<span
 				class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide {active
-					? 'bg-primary text-primary-foreground'
+					? 'bg-primary-fill text-primary-foreground'
 					: 'bg-muted text-muted-foreground'}"
 			>
 				{roleLabel[role]}
@@ -257,7 +257,7 @@
 						type="button"
 						onclick={goNext}
 						disabled={isLast}
-						class="flex items-center justify-center gap-1 bg-primary py-4 text-sm font-medium text-primary-foreground transition-colors disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60"
+						class="flex items-center justify-center gap-1 bg-primary-fill py-4 text-sm font-medium text-primary-foreground transition-colors disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60"
 						aria-label="Next instruction"
 					>
 						Next

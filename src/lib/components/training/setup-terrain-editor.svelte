@@ -105,7 +105,7 @@
 		type="button"
 		disabled={store.pending === 'terrain' || !draft.valid}
 		onclick={() => oncommit(() => store.setTerrain(draft.surface, draft.height, draft.metres))}
-		class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-opacity disabled:opacity-60"
+		class="inline-flex items-center gap-2 rounded-lg bg-primary-fill px-3 py-2 text-xs font-semibold text-primary-foreground transition-opacity disabled:opacity-60"
 	>
 		{#if store.pending === 'terrain'}
 			<Loader2 class="h-3 w-3 animate-spin" />

@@ -218,7 +218,7 @@
 						class:opacity-40={!day.isCurrentMonth}
 						class:cursor-not-allowed={day.isPast || !day.isCurrentMonth}
 						class:font-semibold={day.isToday || day.isSelected || day.isOriginal}
-						class:bg-primary={day.isSelected}
+						class:bg-primary-fill={day.isSelected}
 						class:text-primary-foreground={day.isSelected}
 						class:ring-2={day.isOriginal && !day.isSelected}
 						class:ring-primary={day.isOriginal && !day.isSelected}
@@ -278,7 +278,7 @@
 					type="button"
 					disabled={!changeToDate || move.submitting}
 					onclick={handleTest}
-					class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+					class="inline-flex items-center gap-2 rounded-md bg-primary-fill px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-fill/90 disabled:opacity-50 transition-colors"
 				>
 					{#if move.submitting}
 						<Loader2 class="h-4 w-4 animate-spin" />
