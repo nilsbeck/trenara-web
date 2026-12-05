@@ -4,6 +4,7 @@ import { fetchClient } from './client';
 import { TokenType } from '#lib/server/auth/types.js';
 import { cachedRead, CacheKey, invalidate } from './read-cache';
 import { expectArray, expectObject } from './shape';
+import { expectUserStats } from './response-schemas';
 
 function bearerHeader(cookies: Cookies): Record<string, string> {
 	return { Authorization: `Bearer ${cookies.get(TokenType.AccessToken)}` };
@@ -39,12 +40,11 @@ export const userApi = {
 	 */
 	async getUserStats(cookies: Cookies): Promise<UserStats> {
 		return cachedRead(cookies, CacheKey.stats, async () =>
-			expectObject<UserStats>(
+			expectUserStats(
 				await fetchClient.get<unknown>('/api/me/stats', {
 					headers: bearerHeader(cookies),
 					cookies
-				}),
-				'/api/me/stats'
+				})
 			)
 		);
 	},

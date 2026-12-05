@@ -659,17 +659,17 @@ the drift — fix it rather than copying it.
 
 ### Where things go
 
-| Layer           | Location                                           | Use                                                                                                                                                                                                             |
-| --------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Page data       | `+page.server.ts` / `+layout.server.ts`            | `requireUser(locals)`; await only what first paint needs, stream the rest (§7, first-paint)                                                                                                                     |
-| JSON endpoint   | `src/routes/api/v1/**/+server.ts`                  | `await readBody(schema, request)`, then `passthrough(() => …Api.x())`; never a hand-rolled `safeParse` or field-by-field check, and never a bare `request.json()`, which answers 500 to a body that is not JSON |
-| Body schemas    | `#lib/schemas/*.ts`, with a `*.test.ts`            | shape only; what is _allowed_ is Trenara's `can_*` flags                                                                                                                                                        |
-| Upstream calls  | `#lib/server/trenara/{training,user,chat,news}.ts` | reads through `cachedRead` with a `CacheKey`; writes through `mutating`; shape checked with `expectObject` / `expectCollections`                                                                                |
-| Upstream types  | `#lib/server/trenara/types.ts`                     | what captured traffic held, not what we hope for                                                                                                                                                                |
-| Storage         | `#lib/server/db/*.ts`                              | singleton DAO, `.eq('user_id', …)`, `storageFailed()` on error; the route wraps the call in `fromStorage`                                                                                                       |
-| Client state    | `#lib/stores/*.svelte.ts`                          | the view-model (§4); runes, not `svelte/store`; a factory, a class with `$state` fields, or a module-level `$state` holder                                                                                      |
-| Client → server | `fetch('/api/v1/…')` from a component or store     | a failure the runner sees is worded by `describeResponse` / `describeError` (`#lib/utils/network`)                                                                                                              |
-| Pure logic      | `#lib/utils/*.ts`, with a `*.test.ts` beside it    | no SvelteKit imports, so it tests without mocks                                                                                                                                                                 |
+| Layer           | Location                                           | Use                                                                                                                                                                                                                                     |
+| --------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page data       | `+page.server.ts` / `+layout.server.ts`            | `requireUser(locals)`; await only what first paint needs, stream the rest (§7, first-paint)                                                                                                                                             |
+| JSON endpoint   | `src/routes/api/v1/**/+server.ts`                  | `await readBody(schema, request)`, then `passthrough(() => …Api.x())`; never a hand-rolled `safeParse` or field-by-field check, and never a bare `request.json()`, which answers 500 to a body that is not JSON                         |
+| Body schemas    | `#lib/schemas/*.ts`, with a `*.test.ts`            | shape only; what is _allowed_ is Trenara's `can_*` flags                                                                                                                                                                                |
+| Upstream calls  | `#lib/server/trenara/{training,user,chat,news}.ts` | reads through `cachedRead` with a `CacheKey`; writes through `mutating`; shape checked with `expectObject` / `expectCollections`, and the fields a response is read for with a loose schema in `response-schemas.ts` (`expectResponse`) |
+| Upstream types  | `#lib/server/trenara/types.ts`                     | what captured traffic held, not what we hope for                                                                                                                                                                                        |
+| Storage         | `#lib/server/db/*.ts`                              | singleton DAO, `.eq('user_id', …)`, `storageFailed()` on error; the route wraps the call in `fromStorage`                                                                                                                               |
+| Client state    | `#lib/stores/*.svelte.ts`                          | the view-model (§4); runes, not `svelte/store`; a factory, a class with `$state` fields, or a module-level `$state` holder                                                                                                              |
+| Client → server | `fetch('/api/v1/…')` from a component or store     | a failure the runner sees is worded by `describeResponse` / `describeError` (`#lib/utils/network`)                                                                                                                                      |
+| Pure logic      | `#lib/utils/*.ts`, with a `*.test.ts` beside it    | no SvelteKit imports, so it tests without mocks                                                                                                                                                                                         |
 
 Failures are told apart by which server failed, and each has one helper:
 
@@ -685,7 +685,12 @@ Failures are told apart by which server failed, and each has one helper:
 `docs/backend-api.md` is the contract, captured from live traffic. A new or
 changed endpoint updates, in the same commit: that file (with a redacted
 captured sample), `types.ts`, the wrapper in `#lib/server/trenara/`, and a
-fixture in `payloads.test.ts`. Never type a field that was not seen in a
+fixture in `payloads.test.ts`. A field the app starts reading off the week,
+the goal or the stats goes into its schema in `response-schemas.ts` —
+loose (`z.looseObject`), nullable exactly where `types.ts` says, and
+`response-schemas.test.ts` runs the doc's captures through it, so a schema
+that refuses real traffic fails there first. The same captures are what
+`e2e/fake-trenara.ts` serves. Never type a field that was not seen in a
 capture, and use the path exactly as recorded — trailing slashes vary.
 
 ### Touching the database

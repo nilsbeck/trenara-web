@@ -606,10 +606,25 @@ describe('the goal and stats caches', () => {
 		resetReadCache();
 	});
 
+	/** One body that is both a goal and stats enough to pass `response-schemas.ts`. */
+	const goalOrStats = {
+		id: 1,
+		name: 'Berlin Marathon',
+		start_date: '2026-01-05',
+		end_date: '2026-09-27',
+		distance: '42.195 km',
+		distance_value: 42.195,
+		time: '3:30:00',
+		time_in_sec: 12600,
+		pace: '4:58 min/km',
+		best_times: null,
+		graph_stats: null
+	};
+
 	// Both are read by the dashboard and again by the goal page — four of each
 	// in the minute that tripped the limit, and the last two uncached reads.
 	it('asks for the goal and the stats once across both pages', async () => {
-		fetchMock().mockResolvedValue(mockResponse({ id: 1 }));
+		fetchMock().mockResolvedValue(mockResponse(goalOrStats));
 
 		await Promise.all([trainingApi.getGoal(cookies), userApi.getUserStats(cookies)]);
 		await Promise.all([trainingApi.getGoal(cookies), userApi.getUserStats(cookies)]);
@@ -620,7 +635,7 @@ describe('the goal and stats caches', () => {
 	// An intensity change rescales the session *and* moves the predictions in
 	// `/api/me/stats`, so a write drops everything rather than guessing.
 	it('drops the stats after a training write, not just the week', async () => {
-		fetchMock().mockResolvedValue(mockResponse({ id: 1 }));
+		fetchMock().mockResolvedValue(mockResponse(goalOrStats));
 
 		await userApi.getUserStats(cookies);
 		await trainingApi.setIntensity(cookies, 127477827, -2);
@@ -630,7 +645,7 @@ describe('the goal and stats caches', () => {
 	});
 
 	it('drops the goal after a training write too', async () => {
-		fetchMock().mockResolvedValue(mockResponse({ id: 1 }));
+		fetchMock().mockResolvedValue(mockResponse(goalOrStats));
 
 		await trainingApi.getGoal(cookies);
 		await trainingApi.saveRemoveTraining(cookies, 1, false);
