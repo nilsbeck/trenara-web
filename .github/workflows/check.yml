@@ -115,6 +115,12 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      # agents.md asks for a test beside every endpoint, load and module; this
+      # names the file that has none. Eighteen endpoints had none and nothing
+      # said so.
+      - name: Every endpoint, load and module has its test
+        run: bun run check:tests
+
       # Coverage rather than a plain `test`: the 80% thresholds in
       # vitest.config.ts were configured and never executed by anything, which
       # made them decorative. This is what turns them into a gate.

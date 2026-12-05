@@ -25,8 +25,24 @@ export default defineConfig({
 		setupFiles: ['src/lib/server/database/test-setup.ts'],
 		coverage: {
 			provider: 'v8',
-			reporter: ['text', 'json', 'html'],
-			exclude: ['node_modules/', 'src/test-utils/', '**/*.d.ts', '**/*.config.*', '**/coverage/**'],
+			reporter: ['text', 'json', 'html', 'json-summary'],
+			/**
+			 * Every source file, loaded by a test or not. Without `include`, v8
+			 * reports only the files some test happened to import, so a module
+			 * nothing tests is not 0% — it is absent, and the totals were figures
+			 * for the tested part of the app. Thirty-six files, eighteen of them
+			 * API endpoints, sat outside them that way.
+			 */
+			include: ['src/**/*.{ts,svelte}'],
+			exclude: [
+				'node_modules/',
+				'src/test-utils/',
+				'**/*.d.ts',
+				'**/*.config.*',
+				'**/coverage/**',
+				'**/*.test.ts',
+				'**/*.fixture.svelte'
+			],
 			/**
 			 * Floors, and this time they are actually floors.
 			 *
@@ -44,12 +60,18 @@ export default defineConfig({
 			 * 81.2 / 75.9 / 81.5 / 84.0 to 82.91 / 77.23 / 82.61 / 85.77 — raise
 			 * them again the same way next time coverage rises, starting with
 			 * branches, which is still the weakest.
+			 *
+			 * Those figures counted only the files a test loaded (see `include`
+			 * above). Counting every file, the suite stood at 84.9 / 78.8 / 85.6 /
+			 * 88.2; the eighteen endpoint tests, the history writer and the pages
+			 * nobody tested brought it to 87.9 / 80.0 / 88.0 / 90.8, and the
+			 * floors sit just under that.
 			 */
 			thresholds: {
-				statements: 82,
-				branches: 76,
-				functions: 82,
-				lines: 85
+				statements: 87,
+				branches: 79,
+				functions: 87,
+				lines: 90
 			}
 		}
 	}

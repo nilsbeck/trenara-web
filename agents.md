@@ -36,6 +36,7 @@ it (§7).
 | `$app/stores`, `@vercel/speed-insights/sveltekit`             | `$app/state`; the root `+layout.svelte`          | §7  |
 | DOMPurify reachable without `import()`; shell over its budget | `scripts/check-bundle.ts`, after `bun run build` | §7  |
 | `$app/stores` anywhere in the client build, dependencies too  | `scripts/check-bundle.ts`, after `bun run build` | §7  |
+| A `+server.ts`, load, util, schema or store without its test  | `scripts/check-tests.ts` (`bun run check:tests`) | §6  |
 
 ## 3. Security Protocol (Strict)
 
@@ -316,7 +317,8 @@ draws only two of them lies during the third.
   budget, not the config's ratio, or a whole recoloured row of them passes.
   Shared mock data for the calendar lives in `src/test-utils/activity-week.ts`:
   one week holding every matching case.
-- **Coverage:** thresholds live in `vitest.config.ts` and CI runs `test:coverage`, so they are a gate rather than a wish. They sit just under where the suite actually stands; raise them as coverage rises rather than lowering them to fit a change.
+- **Coverage:** thresholds live in `vitest.config.ts` and CI runs `test:coverage`, so they are a gate rather than a wish. They sit just under where the suite actually stands; raise them as coverage rises rather than lowering them to fit a change. Coverage counts **every** file under `src/` (`coverage.include`), loaded by a test or not — without it v8 reports only the files some test imported, so an untested module was absent rather than 0% and the totals described the tested part of the app.
+- **A test beside every endpoint, load and module** — `server.test.ts` beside a `+server.ts`, any `*.test.ts` beside a `+page`/`+layout` load, and `<name>.test.ts` beside a module in `#lib/utils`, `#lib/schemas`, `#lib/stores` and `#lib/server/*`. `bun run check:tests` fails on the file that has none. An exemption goes into `EXEMPT` in `scripts/check-tests.ts` with its reason. `src/test-utils/endpoint.ts` gives an endpoint test its event and `refusal()`.
 - **CI** (`.github/workflows/check.yml`) runs type-check, lint, coverage, the visual render tests, a production build and the bundle budget, on pushes and pull requests. A change that passes locally and not there is a change that is not finished.
 - **Trying a branch:** the maintainer tests branches as **Vercel preview deployments**, not with a local dev server. Anything meant to be seen or exercised by hand must therefore work in a production build: no `dev`-only code paths, no env-var flags to set, and diagnostics on screen rather than in a terminal.
 
@@ -545,7 +547,12 @@ the reason — that is what distinguishes a decision from a regression.
   nested under a `global` key Vitest does not read, so the suite passed at 75.9%
   against a stated 80. After changing a threshold or a lint rule, prove it fails
   when it should.
-- **CI runs what a contributor runs.** Type-check, lint, coverage, the
+- **A figure that leaves out what it does not measure is not a figure.** The
+  same thresholds then passed at 89% while thirty-six files — eighteen of them
+  API endpoints, one the writer behind every history row — were never loaded
+  by any test and so were not in the total at all. A rule that a file must
+  have a test is a check (`check:tests`), not a sentence in §9.
+- **CI runs what a contributor runs.** Type-check, lint, the test-presence check, coverage, the
   visual render tests, a production build and its bundle budget. Anything CI
   does not run will drift.
 - **An invariant that grep can see is a lint rule, not a sentence.** The
@@ -798,7 +805,7 @@ the rule; they do not restate it.
 
 **Any change**
 
-- [ ] `bun run check && bun run lint && bun run test:coverage && bun run test:visual && bun run build && bun run check:bundle`
+- [ ] `bun run check && bun run lint && bun run check:tests && bun run test:coverage && bun run test:visual && bun run build && bun run check:bundle`
 - [ ] a changed invariant updates §3 or §7, and a lint rule if grep can see it (§7)
 - [ ] anything the maintainer has to do by hand is in the block at the end of the reply (§1)
 
