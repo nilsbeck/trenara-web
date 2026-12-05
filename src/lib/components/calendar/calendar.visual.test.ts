@@ -49,8 +49,8 @@ async function settle() {
 	await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 
-async function mount() {
-	render(VisualCalendar, { schedule: activityWeek(), today: ACTIVITY_WEEK_TODAY });
+async function mount(options: { width?: number; offline?: boolean } = {}) {
+	render(VisualCalendar, { schedule: activityWeek(), today: ACTIVITY_WEEK_TODAY, ...options });
 	await expect.element(page.getByRole('button', { name: 'Select day 24' })).toBeVisible();
 	await settle();
 }
@@ -77,7 +77,8 @@ describe('the calendar, drawn', () => {
 			)
 		);
 	});
-	afterEach(() => {
+	afterEach(async () => {
+		await page.viewport(420, 900);
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
 		localStorage.clear();
@@ -180,6 +181,47 @@ describe('the calendar, drawn', () => {
 
 			await expect.element(page.getByText('Shakeout with the club')).toBeVisible();
 			await expect.element(page.elementLocator(cards().day)).toMatchScreenshot('extra-run-tab');
+		});
+	});
+
+	describe('on a desktop', () => {
+		it('draws the whole month, with the week’s dots in place', async () => {
+			// Past the phone breakpoint, the calendar opens on the month.
+			await page.viewport(1024, 900);
+			await mount({ width: 480 });
+
+			expect(document.querySelectorAll('button[aria-label^="Select day"]').length).toBe(31);
+			expect(getComputedStyle(dotOf(27, 'run')!).backgroundColor).toBe(
+				token('--color-dot-unplanned')
+			);
+			await expect.element(page.elementLocator(cards().grid)).toMatchScreenshot('month-dots', {
+				comparatorName: 'pixelmatch',
+				comparatorOptions: { threshold: 0.1, allowedMismatchedPixels: 40 }
+			});
+		});
+	});
+
+	describe('offline', () => {
+		it('lists a rest day’s activities from the kept plan, with no controls', async () => {
+			await mount({ offline: true });
+			await openDay(27);
+
+			const day = cards().day;
+			expect(day.querySelectorAll('details')).toHaveLength(2);
+			// Read-only: the only buttons in the panel are its tabs, and a rest
+			// day with only activities has one tab, so none are drawn.
+			expect(day.querySelectorAll('button')).toHaveLength(0);
+			await expect.element(page.elementLocator(day)).toMatchScreenshot('offline-rest-day');
+		});
+
+		it('shows the swapped ride as the session’s actual numbers', async () => {
+			await mount({ offline: true });
+			await openDay(25);
+
+			await expect.element(page.getByText('31.2km')).toBeVisible();
+			await expect
+				.element(page.elementLocator(cards().day))
+				.toMatchScreenshot('offline-swapped-ride');
 		});
 	});
 });
