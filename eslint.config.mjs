@@ -192,6 +192,43 @@ export default tseslint.config(
 			]
 		}
 	},
+	// A view draws; its view-model fetches (agents.md §4, View and view-model).
+	// Eight components and pages called `fetch` themselves, so their requests
+	// and their loading and error states could only be tested by mounting them.
+	{
+		files: ['**/*.svelte'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				...bannedSyntax,
+				{
+					selector: "CallExpression[callee.name='fetch']",
+					message:
+						'A view does not fetch: put the request in a #lib/stores view-model and test it there — agents.md §4, View and view-model.'
+				}
+			]
+		}
+	},
+	/**
+	 * A ceiling on a view's length, as a ratchet.
+	 *
+	 * Three components grew to between seven hundred and eleven hundred lines,
+	 * most of it logic, one change at a time — each change reasonable, none of
+	 * them the one to stop at (agents.md §4). New views stop at 450. The four
+	 * already past it are pinned at what they hold today: they may shrink and
+	 * may not grow, so the next change to one moves logic into a view-model
+	 * first. Lower a pin when its file shrinks; never raise one.
+	 */
+	{
+		files: ['**/*.svelte'],
+		rules: { 'max-lines': ['error', { max: 450 }] }
+	},
+	...Object.entries({
+		'src/lib/components/goal/goal-card.svelte': 1138,
+		'src/lib/components/calendar/training-details.svelte': 822,
+		'src/lib/components/charts/prediction-chart.svelte': 786,
+		'src/lib/components/training/session-setup-sheet.svelte': 709
+	}).map(([file, max]) => ({ files: [file], rules: { 'max-lines': ['error', { max }] } })),
 	// The sanctioned homes of the banned patterns: the one timer that is gated
 	// on visibility, the one module allowed to load DOMPurify, and the two that
 	// check an upstream colour before anything draws it.

@@ -26,7 +26,6 @@
 	import AddTraining from '#lib/components/training/add-training.svelte';
 	import { loadOnce, reloadOnStaleChunk, whenIdle } from '#lib/utils/load-once.js';
 	import { trainingLoad } from '#lib/utils/training-load.js';
-	import { describeError, describeResponse } from '#lib/utils/network.js';
 	import { SessionDetailStore } from '#lib/stores/session-detail.svelte.js';
 	import SessionBlocks from '#lib/components/training/session-blocks.svelte';
 	import IntelligenceNote from '#lib/components/training/intelligence-note.svelte';
@@ -90,7 +89,6 @@
 	// Null on anything that is not a training notification — see `trainingLoad`.
 	const load = $derived(trainingLoad(entry));
 
-	let deleting = $state(false);
 	let confirmingDelete = $state(false);
 
 	// True when selectedDate is today or in the future
@@ -325,26 +323,9 @@
 
 	async function handleDelete() {
 		if (!training) return;
-
-		deleting = true;
 		confirmingDelete = false;
-		try {
-			const res = await fetch('/api/v1/training/delete', {
-				method: 'DELETE',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ trainingId: training.id, type: 'scheduled' })
-			});
-
-			if (!res.ok) {
-				throw new Error(await describeResponse(res, 'Could not delete this session.'));
-			}
-
-			onScheduleChanged?.();
-		} catch (e) {
-			alert(describeError(e, 'Could not delete this session.'));
-		} finally {
-			deleting = false;
-		}
+		if (await detailStore.remove(training.id)) onScheduleChanged?.();
+		else alert(detailStore.deleteError);
 	}
 </script>
 
@@ -507,10 +488,10 @@
 							<button
 								type="button"
 								onclick={handleDelete}
-								disabled={deleting}
+								disabled={detailStore.deleting}
 								class="rounded-md px-2 py-1 text-xs font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50 transition-colors"
 							>
-								{#if deleting}
+								{#if detailStore.deleting}
 									<Loader2 class="h-3 w-3 animate-spin" />
 								{:else}
 									Yes

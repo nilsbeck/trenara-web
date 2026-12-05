@@ -662,3 +662,45 @@ describe('telling the week about a change', () => {
 		expect(changed).toEqual([]);
 	});
 });
+
+describe('SessionDetailStore.remove', () => {
+	beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('deletes the scheduled session and says so', async () => {
+		const fetchMock = vi.mocked(fetch);
+		fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+		const store = new SessionDetailStore();
+
+		const removing = store.remove(7);
+		expect(store.deleting).toBe(true);
+		expect(await removing).toBe(true);
+
+		const [url, init] = fetchMock.mock.calls[0];
+		expect(url).toBe('/api/v1/training/delete');
+		expect(init?.method).toBe('DELETE');
+		expect(JSON.parse(String(init?.body))).toEqual({ trainingId: 7, type: 'scheduled' });
+		expect(store.deleting).toBe(false);
+		expect(store.deleteError).toBeNull();
+	});
+
+	it('passes on why Trenara refused', async () => {
+		vi.mocked(fetch).mockResolvedValue(
+			new Response(JSON.stringify({ message: 'This training cannot be deleted' }), {
+				status: 403,
+				headers: { 'content-type': 'application/json' }
+			})
+		);
+		const store = new SessionDetailStore();
+		expect(await store.remove(7)).toBe(false);
+		expect(store.deleteError).toMatch(/cannot be deleted/);
+		expect(store.deleting).toBe(false);
+	});
+
+	it('says so when the network fails', async () => {
+		vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+		const store = new SessionDetailStore();
+		expect(await store.remove(7)).toBe(false);
+		expect(store.deleteError).toBeTruthy();
+	});
+});

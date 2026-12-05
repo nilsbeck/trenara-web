@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { refreshAll } from '$app/navigation';
 	import { Share2, X, Copy, Check, Loader2, RefreshCw, Trash2 } from '@lucide/svelte';
-	import { describeError, describeResponse } from '#lib/utils/network.js';
+	import { GoalShareStore } from '#lib/stores/goal-share.svelte.js';
 	import type { ShareRow } from '#lib/server/db/goal-share.js';
 
 	/**
@@ -27,9 +26,7 @@
 	} = $props();
 
 	let dialogEl: HTMLDialogElement | undefined = $state();
-	let title = $state('');
-	let pending = $state<'create' | 'rotate' | 'revoke' | null>(null);
-	let error = $state<string | null>(null);
+	const sharing = new GoalShareStore();
 	let copied = $state(false);
 	let urlInputEl: HTMLInputElement | undefined = $state();
 
@@ -39,8 +36,7 @@
 		// The existing title if there is a link already, otherwise the goal's
 		// own name — a starting point the runner can edit or clear rather than
 		// an empty field with nothing but a placeholder to copy from.
-		title = share?.title ?? goalName;
-		error = null;
+		sharing.start(share?.title ?? null, goalName);
 		copied = false;
 		dialogEl?.showModal();
 	}
@@ -49,33 +45,9 @@
 		dialogEl?.close();
 	}
 
-	async function send(method: 'POST' | 'PUT' | 'DELETE', kind: typeof pending) {
-		pending = kind;
-		error = null;
-		try {
-			const res = await fetch('/api/v1/goal-share', {
-				method,
-				...(method === 'DELETE'
-					? {}
-					: { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) })
-			});
-			if (!res.ok) {
-				throw new Error(await describeResponse(res, 'That could not be saved.'));
-			}
-			// The share row this dialog reads comes from `/goal`'s load, so the
-			// new state arrives through the same path rather than through a
-			// second, possibly disagreeing one.
-			await refreshAll();
-		} catch (e) {
-			error = describeError(e, 'That could not be saved.');
-		} finally {
-			pending = null;
-		}
-	}
-
-	const create = () => send('POST', 'create');
-	const rotate = () => send('PUT', 'rotate');
-	const revoke = () => send('DELETE', 'revoke');
+	const create = () => sharing.run('create');
+	const rotate = () => sharing.run('rotate');
+	const revoke = () => sharing.run('revoke');
 
 	async function copyLink() {
 		if (!url) return;
@@ -159,19 +131,19 @@
 				</div>
 			</label>
 
-			{#if error}
-				<p class="mb-4 text-sm text-destructive" role="alert">{error}</p>
+			{#if sharing.error}
+				<p class="mb-4 text-sm text-destructive" role="alert">{sharing.error}</p>
 			{/if}
 
 			<div class="flex items-center justify-end gap-3">
 				<button
 					type="button"
-					disabled={pending !== null}
+					disabled={sharing.pending !== null}
 					onclick={revoke}
 					data-testid="revoke-button"
 					class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
 				>
-					{#if pending === 'revoke'}
+					{#if sharing.pending === 'revoke'}
 						<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
 						<span role="status"><span class="sr-only">Revoking…</span>Revoking…</span>
 					{:else}
@@ -181,12 +153,12 @@
 				</button>
 				<button
 					type="button"
-					disabled={pending !== null}
+					disabled={sharing.pending !== null}
 					onclick={rotate}
 					data-testid="rotate-button"
 					class="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
 				>
-					{#if pending === 'rotate'}
+					{#if sharing.pending === 'rotate'}
 						<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
 						<span role="status"><span class="sr-only">Creating new link…</span>Creating…</span>
 					{:else}
@@ -202,15 +174,15 @@
 				</span>
 				<input
 					type="text"
-					bind:value={title}
+					bind:value={sharing.title}
 					maxlength="80"
 					placeholder="e.g. Berlin Marathon"
 					class="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm text-card-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-ring"
 				/>
 			</label>
 
-			{#if error}
-				<p class="mb-4 text-sm text-destructive" role="alert">{error}</p>
+			{#if sharing.error}
+				<p class="mb-4 text-sm text-destructive" role="alert">{sharing.error}</p>
 			{/if}
 
 			<div class="flex items-center justify-end gap-3">
@@ -223,12 +195,12 @@
 				</button>
 				<button
 					type="button"
-					disabled={pending !== null}
+					disabled={sharing.pending !== null}
 					onclick={create}
 					data-testid="create-button"
 					class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
 				>
-					{#if pending === 'create'}
+					{#if sharing.pending === 'create'}
 						<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
 						<span role="status"><span class="sr-only">Creating…</span>Creating…</span>
 					{:else}

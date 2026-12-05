@@ -38,6 +38,8 @@ it (§7).
 | `$app/stores` anywhere in the client build, dependencies too  | `scripts/check-bundle.ts`, after `bun run build` | §7  |
 | A `+server.ts`, load, util, schema or store without its test  | `scripts/check-tests.ts` (`bun run check:tests`) | §6  |
 | `<!-- svelte-ignore a11y_… -->`                               | a role, a name and keys                          | §4  |
+| `fetch(…)` in a `.svelte` file                                | a view-model in `#lib/stores`                    | §4  |
+| A `.svelte` file over 450 lines, or over its pin              | move logic into a view-model                     | §4  |
 
 ## 3. Security Protocol (Strict)
 
@@ -215,13 +217,18 @@ What follows is the design as it actually stands.
 A component draws; a view-model knows. The split is Model–View–ViewModel, and
 the codebase already has one half of it — the model is `#lib/server/trenara/*`
 and the DAOs, reached through `/api/v1` — and the right shape for the other half
-in `SessionDetailStore` and `createCalendarStore`. What it does not yet have is
-the rule, and it shows: three components (`goal-card`, `training-details`,
-`prediction-chart`) run to between seven hundred and a thousand lines, most of
-it logic rather than markup, and six components and two pages call `fetch`
-themselves — logic that can only be tested by mounting it. `chat-bubble` was
-the fourth; its logic is `ChatStore` now (`#lib/stores/chat.svelte.ts`), tested
-directly in `chat.test.ts`, and the bubble and its window only draw it.
+in `SessionDetailStore` and `createCalendarStore`. For a long time it did not
+have the rule, and it showed: three components (`goal-card`,
+`training-details`, `prediction-chart`) grew to between seven hundred and a
+thousand lines, most of it logic rather than markup, and six components and
+two pages called `fetch` themselves — logic that could only be tested by
+mounting it. Every request now lives in a view-model, each tested directly
+(`RatingStore`, `GoalShareStore`, `MoveTrainingStore`, `NutritionStore`,
+`NewsFeedStore`, `DashboardCardsStore`, `ChatStore`, and the delete on
+`SessionDetailStore`), and two lint rules hold the line: a `.svelte` file may
+not call `fetch`, and may not pass 450 lines — the four already past it are
+pinned at their current length in `eslint.config.mjs`, so they can shrink and
+cannot grow.
 
 - **Model** — the server: Trenara wrappers and DAOs. The browser reaches it
   only through `fetch('/api/v1/…')`.
@@ -236,9 +243,9 @@ directly in `chat.test.ts`, and the bubble and its window only draw it.
   its methods on events. Its test asserts what is drawn for a given state; it
   does not need to mock `fetch` to get there.
 
-When a component owns a request, more than one `$effect`, or passes roughly
-three hundred lines, the next change to it moves its logic into a view-model
-rather than adding to the pile. Refactor on the way through, in its own commit
+When a component owns more than one `$effect`, or passes roughly three hundred
+lines, the next change to it moves its logic into a view-model rather than
+adding to the pile; a pinned file that would grow past its pin has to. Refactor on the way through, in its own commit
 (§9) — not as a rewrite nobody asked for.
 
 Within either half:
@@ -694,7 +701,7 @@ the drift — fix it rather than copying it.
 | Upstream types  | `#lib/server/trenara/types.ts`                     | what captured traffic held, not what we hope for                                                                                                                                                                                        |
 | Storage         | `#lib/server/db/*.ts`                              | singleton DAO, `.eq('user_id', …)`, `storageFailed()` on error; the route wraps the call in `fromStorage`                                                                                                                               |
 | Client state    | `#lib/stores/*.svelte.ts`                          | the view-model (§4); runes, not `svelte/store`; a factory, a class with `$state` fields, or a module-level `$state` holder                                                                                                              |
-| Client → server | `fetch('/api/v1/…')` from a component or store     | a failure the runner sees is worded by `describeResponse` / `describeError` (`#lib/utils/network`)                                                                                                                                      |
+| Client → server | `fetch('/api/v1/…')` from a view-model             | a failure the runner sees is worded by `describeResponse` / `describeError` (`#lib/utils/network`)                                                                                                                                      |
 | Pure logic      | `#lib/utils/*.ts`, with a `*.test.ts` beside it    | no SvelteKit imports, so it tests without mocks                                                                                                                                                                                         |
 
 Failures are told apart by which server failed, and each has one helper:

@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { invalidate } from '$app/navigation';
 	import type { PageServerData } from './$types';
-	import type { Goal, UserStats } from '#lib/server/trenara/types.js';
+	import { DashboardCardsStore } from '#lib/stores/dashboard-cards.svelte.js';
 	import Calendar from '#lib/components/calendar/calendar.svelte';
 	import GoalCardShare from '#lib/components/goal/goal-card-share.svelte';
 	import DashboardColumns from '#lib/components/dashboard/dashboard-columns.svelte';
@@ -11,13 +10,12 @@
 
 	let { data }: { data: PageServerData } = $props();
 
-	// What a background refresh brought back, if one has. The cards read through
-	// it to the load's own data, so they show something from the first paint and
-	// move on quietly afterwards.
-	let refreshed = $state<{ goal: Goal | null; userStats: UserStats | null } | null>(null);
+	// What a background refresh brought back, read through to the load's own
+	// data (`#lib/stores/dashboard-cards`).
+	const cardsStore = new DashboardCardsStore();
 
-	const goal = $derived(refreshed?.goal ?? data.goal);
-	const userStats = $derived(refreshed?.userStats ?? data.userStats);
+	const goal = $derived(cardsStore.refreshed?.goal ?? data.goal);
+	const userStats = $derived(cardsStore.refreshed?.userStats ?? data.userStats);
 
 	// Not part of `refreshed`: the manual refresh button only ever re-fetched
 	// goal and stats, never the chart, and this keeps that unchanged rather
@@ -39,28 +37,7 @@
 		saveOfflineCards({ savedAt: Date.now(), goal, userStats, history: history.records });
 	});
 
-	/**
-	 * Everything on this page except the calendar, which refreshes itself.
-	 *
-	 * Deliberately not `refreshAll`: that would re-run the page load and
-	 * fetch the whole month again, which is the work the calendar's trimmed
-	 * refresh exists to avoid.
-	 */
-	async function refreshPageData() {
-		const [cards] = await Promise.allSettled([
-			fetch('/api/v1/dashboard').then((res) => {
-				if (!res.ok) throw new Error(`${res.status}`);
-				return res.json() as Promise<{ goal: Goal | null; userStats: UserStats | null }>;
-			}),
-			// The navbar's news and chat badges hang off the layout load, which
-			// knows nothing about the schedule — so this is cheap to re-run.
-			invalidate('app:news')
-		]);
-
-		if (cards.status === 'fulfilled') {
-			refreshed = cards.value;
-		}
-	}
+	const refreshPageData = () => cardsStore.refresh();
 </script>
 
 <DashboardColumns>
