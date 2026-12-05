@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { leftToRight, nearest, plotX, step } from '#lib/utils/chart-scrub.js';
 	import { Loader2, TrendingDown } from '@lucide/svelte';
 	import { secondsToTimeString, secondsToPaceString, formatDateShort } from '#lib/utils/format.js';
 	import { paceRatio, summarise, formatDelta } from '#lib/utils/prediction-graph.js';
@@ -339,44 +340,60 @@
 		};
 	});
 
-	function handleMove(e: MouseEvent) {
-		if (data.length === 0) return;
-		const svg = (e.currentTarget as SVGElement).closest('svg');
-		if (!svg) return;
-		const rect = svg.getBoundingClientRect();
-		// The viewBox can lag the rendered width by a frame after a resize, so
-		// convert the pointer into viewBox units rather than assuming 1:1.
-		const scale = rect.width > 0 ? Math.max(1, containerWidth) / rect.width : 1;
-		const mx = (e.clientX - rect.left) * scale - PAD.left;
+	/**
+	 * Every point a pointer or a key can land on: the readings first, then
+	 * each projection's vertices. With a time axis nothing is evenly spaced,
+	 * so there is no segment width to divide by — the nearest stop wins — and
+	 * the forecast has to be reachable by the same means, or the half of the
+	 * chart past today goes dead. Readings come first so that, where a
+	 * forecast starts on top of the last reading, the recorded number wins
+	 * (`nearest` keeps the earlier of a tie): that one is measured, the other
+	 * is arithmetic. Pointer and keys alike, through `#lib/utils/chart-scrub`.
+	 */
+	const stops = $derived([
+		...data.map((_, i) => ({ x: xPos(i), pick: { series: -1, point: i } })),
+		...projections.flatMap((series, si) =>
+			series.points.map((point, pi) => ({
+				x: xAt(new Date(point.date).getTime()),
+				pick: { series: si, point: pi }
+			}))
+		)
+	]);
+	const order = $derived(leftToRight(stops.map((s) => s.x)));
+	const hoverStop = $derived(
+		hover === null
+			? null
+			: stops.findIndex((s) => s.pick.series === hover!.series && s.pick.point === hover!.point)
+	);
 
-		// Nearest point by position, across the readings and every projection
-		// together. With a time axis nothing is evenly spaced, so there is no
-		// segment width to divide by — and the forecast has to be reachable by
-		// the same pointer, or the half of the chart past today goes dead.
-		let best = Infinity;
-		let pick: { series: number; point: number } | null = null;
-
-		for (let i = 0; i < data.length; i++) {
-			const distance = Math.abs(xPos(i) - mx);
-			if (distance < best) {
-				best = distance;
-				pick = { series: -1, point: i };
-			}
-		}
-		// Strictly closer, so where a forecast starts on top of the last reading
-		// the recorded number wins: that one is measured, the other is arithmetic.
-		projections.forEach((series, si) => {
-			series.points.forEach((point, pi) => {
-				const distance = Math.abs(xAt(new Date(point.date).getTime()) - mx);
-				if (distance < best) {
-					best = distance;
-					pick = { series: si, point: pi };
-				}
-			});
-		});
-
-		hover = pick;
+	function handlePointer(e: PointerEvent) {
+		const svg = (e.currentTarget as HTMLElement).querySelector('svg');
+		if (!svg || data.length === 0) return;
+		const at = nearest(
+			stops.map((s) => s.x),
+			plotX(e.clientX, svg.getBoundingClientRect(), containerWidth, PAD.left)
+		);
+		hover = at === null ? null : stops[at].pick;
 	}
+
+	/** A mouse leaving takes the tooltip with it; a lifted finger leaves it to be read. */
+	function handleLeave(e: PointerEvent) {
+		if (e.pointerType === 'mouse') hover = null;
+	}
+
+	function handleKey(e: KeyboardEvent) {
+		const next = step(hoverStop === -1 ? null : hoverStop, e.key, order);
+		if (next === undefined) return;
+		e.preventDefault();
+		hover = next === null ? null : stops[next].pick;
+	}
+
+	/** What a screen reader says for the point the keys are on. */
+	const valueText = $derived(
+		hovered
+			? `${hovered.title}: ${hovered.lines.join(', ')}`
+			: 'Use the arrow keys to read each point'
+	);
 
 	const LINE = '#a855f7';
 	/** Wide enough for the longest line it is given, never narrower than this. */
@@ -475,13 +492,27 @@
 			`width="100%"` alone did not stop the card widening on every switch.
 			Out of flow, the chart can only ever fit the card.
 		-->
-		<div class="relative w-full" style="height:{HEIGHT}px">
+		<div
+			class="relative w-full touch-pan-y rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+			style="height:{HEIGHT}px"
+			role="slider"
+			tabindex="0"
+			aria-label="{timeLabel} over time"
+			aria-valuemin={0}
+			aria-valuemax={Math.max(0, stops.length - 1)}
+			aria-valuenow={hoverStop !== null && hoverStop >= 0 ? hoverStop : 0}
+			aria-valuetext={valueText}
+			onpointermove={handlePointer}
+			onpointerdown={handlePointer}
+			onpointerleave={handleLeave}
+			onkeydown={handleKey}
+			onblur={() => (hover = null)}
+		>
 			<svg
 				viewBox="0 0 {Math.max(1, containerWidth)} {HEIGHT}"
 				preserveAspectRatio="xMidYMid meet"
 				class="absolute inset-0 h-full w-full select-none"
-				role="img"
-				aria-label="{timeLabel} over time"
+				aria-hidden="true"
 			>
 				<defs>
 					<linearGradient id="prediction-fill" x1="0" y1="0" x2="0" y2="1">
@@ -674,17 +705,6 @@
 					>
 						{domainEnd ? 'Date' : 'Date recorded'}
 					</text>
-
-					<!-- svelte-ignore a11y_no_static_element_interactions -->
-					<rect
-						x={0}
-						y={0}
-						width={cw}
-						height={ch}
-						fill="transparent"
-						onmousemove={handleMove}
-						onmouseleave={() => (hover = null)}
-					/>
 
 					<!--
 						Nothing in here takes the pointer.

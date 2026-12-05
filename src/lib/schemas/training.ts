@@ -78,6 +78,13 @@ const localDay = z
 	.max(10)
 	.regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected a day as YYYY-MM-DD');
 
+/**
+ * The day `GET /api/v1/nutrition` asks advice for. It used to be forwarded to
+ * Trenara as whatever string arrived, unbounded — the one client value that
+ * reached the upstream without a schema.
+ */
+export const nutritionDaySchema = localDay;
+
 /** The day `GET /api/v1/training/new` lists what could be added on. */
 export const newTrainingDaySchema = z.object({ date: localDay });
 

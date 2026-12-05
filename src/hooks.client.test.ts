@@ -52,3 +52,53 @@ describe('the client error hook', () => {
 		expect(console.error).not.toHaveBeenCalled();
 	});
 });
+
+describe('reporting to the server', () => {
+	it('sends an unexpected throw to /api/v1/client-error, by route id', async () => {
+		const beacon = vi.fn((..._args: unknown[]) => true);
+		vi.stubGlobal('navigator', { ...navigator, sendBeacon: beacon });
+
+		await handleError({ kind: 'unknown', error: new Error('reported once'), event });
+
+		expect(beacon).toHaveBeenCalledTimes(1);
+		const [url, blob] = beacon.mock.calls[0] as [string, Blob];
+		expect(url).toBe('/api/v1/client-error');
+		expect(JSON.parse(await blob.text())).toMatchObject({
+			source: 'handleError',
+			message: 'reported once',
+			route: '/(app)/dashboard'
+		});
+		vi.unstubAllGlobals();
+	});
+
+	it('does not report a refusal a route threw on purpose', async () => {
+		const beacon = vi.fn(() => true);
+		vi.stubGlobal('navigator', { ...navigator, sendBeacon: beacon });
+		await handleError({ kind: 'app', error: { message: 'Nope', status: 400 }, event } as never);
+		expect(beacon).not.toHaveBeenCalled();
+		vi.unstubAllGlobals();
+	});
+
+	it('listens for what SvelteKit does not see, once init has run', async () => {
+		const beacon = vi.fn((..._args: unknown[]) => true);
+		vi.stubGlobal('navigator', { ...navigator, sendBeacon: beacon });
+		// A fresh module: the reporter caps reports per page, and the cases
+		// above have spent part of that cap on the shared instance.
+		vi.resetModules();
+		const { init } = await import('./hooks.client');
+		await init();
+
+		window.dispatchEvent(
+			new ErrorEvent('error', { error: new Error('from a click handler'), message: 'x' })
+		);
+		const rejection = new Event('unhandledrejection') as Event & { reason: unknown };
+		rejection.reason = new Error('from a promise nobody awaited');
+		window.dispatchEvent(rejection);
+
+		const sent = await Promise.all(
+			beacon.mock.calls.map(async (c) => JSON.parse(await (c[1] as Blob).text()).source)
+		);
+		expect(sent).toEqual(['error', 'unhandledrejection']);
+		vi.unstubAllGlobals();
+	});
+});

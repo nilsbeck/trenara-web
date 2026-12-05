@@ -36,6 +36,10 @@ it (§7).
 | `$app/stores`, `@vercel/speed-insights/sveltekit`             | `$app/state`; the root `+layout.svelte`          | §7  |
 | DOMPurify reachable without `import()`; shell over its budget | `scripts/check-bundle.ts`, after `bun run build` | §7  |
 | `$app/stores` anywhere in the client build, dependencies too  | `scripts/check-bundle.ts`, after `bun run build` | §7  |
+| A `+server.ts`, load, util, schema or store without its test  | `scripts/check-tests.ts` (`bun run check:tests`) | §6  |
+| `<!-- svelte-ignore a11y_… -->`                               | a role, a name and keys                          | §4  |
+| `fetch(…)` in a `.svelte` file                                | a view-model in `#lib/stores`                    | §4  |
+| A `.svelte` file over 450 lines, or over its pin              | move logic into a view-model                     | §4  |
 
 ## 3. Security Protocol (Strict)
 
@@ -149,6 +153,17 @@ What follows is the design as it actually stands.
   request's headers — keep it that way when adding a field to one. A database
   error is logged with its message only (`storageFailed` does this); its
   details name columns.
+- **Errors in the browser reach the server log.** `hooks.client.ts` sends
+  what `handleError` sees, and what a `window` `error` or
+  `unhandledrejection` listener sees, to `POST /api/v1/client-error`
+  (`#lib/utils/client-error`) with `sendBeacon`. The report carries the
+  route _id_, never the path (a share link's path is its secret), and the
+  build; the endpoint logs it under the Trenara id. It is capped at five a
+  page in the browser and twenty a minute per runner on the server, and it
+  is signed-in only, like all of `/api`, so it is never an anonymous write
+  into the log. A browser failure that the maintainer has to see on their
+  own screen to know about is the gap this closes; do not answer one with
+  `console.error` alone.
 - **CSRF:** the mutations are JSON `+server.ts` routes, not Form Actions, and
   they are protected all the same. SvelteKit's origin check rejects a
   cross-origin `POST`/`PUT`/`DELETE` carrying any of the three form content
@@ -202,13 +217,18 @@ What follows is the design as it actually stands.
 A component draws; a view-model knows. The split is Model–View–ViewModel, and
 the codebase already has one half of it — the model is `#lib/server/trenara/*`
 and the DAOs, reached through `/api/v1` — and the right shape for the other half
-in `SessionDetailStore` and `createCalendarStore`. What it does not yet have is
-the rule, and it shows: three components (`goal-card`, `training-details`,
-`prediction-chart`) run to between seven hundred and a thousand lines, most of
-it logic rather than markup, and six components and two pages call `fetch`
-themselves — logic that can only be tested by mounting it. `chat-bubble` was
-the fourth; its logic is `ChatStore` now (`#lib/stores/chat.svelte.ts`), tested
-directly in `chat.test.ts`, and the bubble and its window only draw it.
+in `SessionDetailStore` and `createCalendarStore`. For a long time it did not
+have the rule, and it showed: three components (`goal-card`,
+`training-details`, `prediction-chart`) grew to between seven hundred and a
+thousand lines, most of it logic rather than markup, and six components and
+two pages called `fetch` themselves — logic that could only be tested by
+mounting it. Every request now lives in a view-model, each tested directly
+(`RatingStore`, `GoalShareStore`, `MoveTrainingStore`, `NutritionStore`,
+`NewsFeedStore`, `DashboardCardsStore`, `ChatStore`, and the delete on
+`SessionDetailStore`), and two lint rules hold the line: a `.svelte` file may
+not call `fetch`, and may not pass 450 lines — the four already past it are
+pinned at their current length in `eslint.config.mjs`, so they can shrink and
+cannot grow.
 
 - **Model** — the server: Trenara wrappers and DAOs. The browser reaches it
   only through `fetch('/api/v1/…')`.
@@ -223,9 +243,9 @@ directly in `chat.test.ts`, and the bubble and its window only draw it.
   its methods on events. Its test asserts what is drawn for a given state; it
   does not need to mock `fetch` to get there.
 
-When a component owns a request, more than one `$effect`, or passes roughly
-three hundred lines, the next change to it moves its logic into a view-model
-rather than adding to the pile. Refactor on the way through, in its own commit
+When a component owns more than one `$effect`, or passes roughly three hundred
+lines, the next change to it moves its logic into a view-model rather than
+adding to the pile; a pinned file that would grow past its pin has to. Refactor on the way through, in its own commit
 (§9) — not as a rewrite nobody asked for.
 
 Within either half:
@@ -275,6 +295,31 @@ draws only two of them lies during the third.
 - **Tag transient states with `data-testid`.** They exist for a few hundred
   milliseconds and are otherwise unreachable from a test.
 
+### Accessibility
+
+The charts were mouse-only for most of the app's life — a `<rect>` caught
+`mousemove`, a `svelte-ignore a11y` comment silenced the compiler, and no
+finger or keyboard could read a value — and the calendar's dots said
+_done_, _missed_ and _unplanned_ in colour alone. Neither showed up in a test.
+
+- **Anything that answers a pointer answers a key and a finger.** A chart's
+  scrub area is a `role="slider"` with `tabindex="0"`, `aria-valuenow` and an
+  `aria-valuetext` that reads the value out; it moves on `pointermove` (mouse,
+  pen and touch alike), steps with the arrow keys, Home and End, and lets go
+  on Escape and blur. The arithmetic is `#lib/utils/chart-scrub`, shared by all
+  three charts. The `<svg>` itself is `aria-hidden`: the slider is what is
+  read.
+- **Colour is never the only carrier.** A state drawn as a colour is also said
+  in words — the calendar cell's status is an `sr-only` description
+  (`aria-describedby`, worded by `#lib/utils/day-status`), and the selected
+  and current day are `aria-pressed` and `aria-current`.
+- **Fix the warning, do not silence it.** `svelte-ignore a11y_*` is refused by
+  lint (§2).
+- **Contrast is WCAG AA.** `e2e/accessibility.e2e.ts` runs axe over the login
+  page and the dashboard as they ship, so contrast is measured against the real
+  stylesheet; a token change that fails it is the token that moves. Text on
+  `primary` is `primary-foreground` (charcoal: white on this pink is 3.6:1).
+
 ## 5. Coding Standards & Linting
 
 - **Naming:** `kebab-case` for files/folders; `PascalCase` for Svelte components.
@@ -316,8 +361,10 @@ draws only two of them lies during the third.
   budget, not the config's ratio, or a whole recoloured row of them passes.
   Shared mock data for the calendar lives in `src/test-utils/activity-week.ts`:
   one week holding every matching case.
-- **Coverage:** thresholds live in `vitest.config.ts` and CI runs `test:coverage`, so they are a gate rather than a wish. They sit just under where the suite actually stands; raise them as coverage rises rather than lowering them to fit a change.
-- **CI** (`.github/workflows/check.yml`) runs type-check, lint, coverage, the visual render tests, a production build and the bundle budget, on pushes and pull requests. A change that passes locally and not there is a change that is not finished.
+- **Coverage:** thresholds live in `vitest.config.ts` and CI runs `test:coverage`, so they are a gate rather than a wish. They sit just under where the suite actually stands; raise them as coverage rises rather than lowering them to fit a change. Coverage counts **every** file under `src/` (`coverage.include`), loaded by a test or not — without it v8 reports only the files some test imported, so an untested module was absent rather than 0% and the totals described the tested part of the app.
+- **A test beside every endpoint, load and module** — `server.test.ts` beside a `+server.ts`, any `*.test.ts` beside a `+page`/`+layout` load, and `<name>.test.ts` beside a module in `#lib/utils`, `#lib/schemas`, `#lib/stores` and `#lib/server/*`. `bun run check:tests` fails on the file that has none. An exemption goes into `EXEMPT` in `scripts/check-tests.ts` with its reason. `src/test-utils/endpoint.ts` gives an endpoint test its event and `refusal()`.
+- **End-to-end:** `e2e/*.e2e.ts` (`bun run test:e2e`) drives the app as it ships — built with `--mode e2e`, served by `vite preview`, in Chromium — against `e2e/fake-trenara.ts`, which serves the captures in `docs/backend-api.md` and the mock week moved onto the current week. It covers signing in, the dashboard rendering and then responding to a tap (hydration), rating, logout and the offline page, and axe's WCAG A/AA rules over the login page and dashboard; every test fails on a page error, a 5xx, or a report to `/api/v1/client-error`. The only difference from production is the Trenara host, chosen at build time by `import.meta.env.MODE` in `client.ts` — no runtime variable, so a deployed build cannot be pointed elsewhere. A flow a runner depends on — especially one that broke once on a preview — gets a test here. A new upstream read on the dashboard needs a route in the fake, which answers anything it does not know with Trenara's own 404.
+- **CI** (`.github/workflows/check.yml`) runs type-check, lint, the test-presence check, coverage, the visual render tests, a production build, the bundle budget and the end-to-end suite, on pushes and pull requests. A change that passes locally and not there is a change that is not finished.
 - **Trying a branch:** the maintainer tests branches as **Vercel preview deployments**, not with a local dev server. Anything meant to be seen or exercised by hand must therefore work in a production build: no `dev`-only code paths, no env-var flags to set, and diagnostics on screen rather than in a terminal.
 
 ## 7. Invariants — the things that were wrong once
@@ -545,8 +592,14 @@ the reason — that is what distinguishes a decision from a regression.
   nested under a `global` key Vitest does not read, so the suite passed at 75.9%
   against a stated 80. After changing a threshold or a lint rule, prove it fails
   when it should.
-- **CI runs what a contributor runs.** Type-check, lint, coverage, the
-  visual render tests, a production build and its bundle budget. Anything CI
+- **A figure that leaves out what it does not measure is not a figure.** The
+  same thresholds then passed at 89% while thirty-six files — eighteen of them
+  API endpoints, one the writer behind every history row — were never loaded
+  by any test and so were not in the total at all. A rule that a file must
+  have a test is a check (`check:tests`), not a sentence in §9.
+- **CI runs what a contributor runs.** Type-check, lint, the test-presence check, coverage, the
+  visual render tests, a production build and its bundle budget, and the
+  end-to-end suite. Anything CI
   does not run will drift.
 - **An invariant that grep can see is a lint rule, not a sentence.** The
   table in §2 lists the ones that are. When a new rule in this file can be
@@ -639,17 +692,17 @@ the drift — fix it rather than copying it.
 
 ### Where things go
 
-| Layer           | Location                                           | Use                                                                                                                                                                                                             |
-| --------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Page data       | `+page.server.ts` / `+layout.server.ts`            | `requireUser(locals)`; await only what first paint needs, stream the rest (§7, first-paint)                                                                                                                     |
-| JSON endpoint   | `src/routes/api/v1/**/+server.ts`                  | `await readBody(schema, request)`, then `passthrough(() => …Api.x())`; never a hand-rolled `safeParse` or field-by-field check, and never a bare `request.json()`, which answers 500 to a body that is not JSON |
-| Body schemas    | `#lib/schemas/*.ts`, with a `*.test.ts`            | shape only; what is _allowed_ is Trenara's `can_*` flags                                                                                                                                                        |
-| Upstream calls  | `#lib/server/trenara/{training,user,chat,news}.ts` | reads through `cachedRead` with a `CacheKey`; writes through `mutating`; shape checked with `expectObject` / `expectCollections`                                                                                |
-| Upstream types  | `#lib/server/trenara/types.ts`                     | what captured traffic held, not what we hope for                                                                                                                                                                |
-| Storage         | `#lib/server/db/*.ts`                              | singleton DAO, `.eq('user_id', …)`, `storageFailed()` on error; the route wraps the call in `fromStorage`                                                                                                       |
-| Client state    | `#lib/stores/*.svelte.ts`                          | the view-model (§4); runes, not `svelte/store`; a factory, a class with `$state` fields, or a module-level `$state` holder                                                                                      |
-| Client → server | `fetch('/api/v1/…')` from a component or store     | a failure the runner sees is worded by `describeResponse` / `describeError` (`#lib/utils/network`)                                                                                                              |
-| Pure logic      | `#lib/utils/*.ts`, with a `*.test.ts` beside it    | no SvelteKit imports, so it tests without mocks                                                                                                                                                                 |
+| Layer           | Location                                           | Use                                                                                                                                                                                                                                     |
+| --------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page data       | `+page.server.ts` / `+layout.server.ts`            | `requireUser(locals)`; await only what first paint needs, stream the rest (§7, first-paint)                                                                                                                                             |
+| JSON endpoint   | `src/routes/api/v1/**/+server.ts`                  | `await readBody(schema, request)`, then `passthrough(() => …Api.x())`; never a hand-rolled `safeParse` or field-by-field check, and never a bare `request.json()`, which answers 500 to a body that is not JSON                         |
+| Body schemas    | `#lib/schemas/*.ts`, with a `*.test.ts`            | shape only; what is _allowed_ is Trenara's `can_*` flags                                                                                                                                                                                |
+| Upstream calls  | `#lib/server/trenara/{training,user,chat,news}.ts` | reads through `cachedRead` with a `CacheKey`; writes through `mutating`; shape checked with `expectObject` / `expectCollections`, and the fields a response is read for with a loose schema in `response-schemas.ts` (`expectResponse`) |
+| Upstream types  | `#lib/server/trenara/types.ts`                     | what captured traffic held, not what we hope for                                                                                                                                                                                        |
+| Storage         | `#lib/server/db/*.ts`                              | singleton DAO, `.eq('user_id', …)`, `storageFailed()` on error; the route wraps the call in `fromStorage`                                                                                                                               |
+| Client state    | `#lib/stores/*.svelte.ts`                          | the view-model (§4); runes, not `svelte/store`; a factory, a class with `$state` fields, or a module-level `$state` holder                                                                                                              |
+| Client → server | `fetch('/api/v1/…')` from a view-model             | a failure the runner sees is worded by `describeResponse` / `describeError` (`#lib/utils/network`)                                                                                                                                      |
+| Pure logic      | `#lib/utils/*.ts`, with a `*.test.ts` beside it    | no SvelteKit imports, so it tests without mocks                                                                                                                                                                                         |
 
 Failures are told apart by which server failed, and each has one helper:
 
@@ -665,13 +718,23 @@ Failures are told apart by which server failed, and each has one helper:
 `docs/backend-api.md` is the contract, captured from live traffic. A new or
 changed endpoint updates, in the same commit: that file (with a redacted
 captured sample), `types.ts`, the wrapper in `#lib/server/trenara/`, and a
-fixture in `payloads.test.ts`. Never type a field that was not seen in a
+fixture in `payloads.test.ts`. A field the app starts reading off the week,
+the goal or the stats goes into its schema in `response-schemas.ts` —
+loose (`z.looseObject`), nullable exactly where `types.ts` says, and
+`response-schemas.test.ts` runs the doc's captures through it, so a schema
+that refuses real traffic fails there first. The same captures are what
+`e2e/fake-trenara.ts` serves. Never type a field that was not seen in a
 capture, and use the path exactly as recorded — trailing slashes vary.
 
 ### Touching the database
 
 - Append to `src/lib/server/db/migration.sql`; never edit what is already
-  there, because it has already been run. Every statement is idempotent
+  there, because it has already been run. Add the same table or column to
+  `TABLES` in `src/lib/server/db/schema.ts` in the same commit: that is
+  what types the client (`createClient<Database>`), so a misspelt column
+  in `.eq()` or `.select()` or a wrongly typed insert fails `bun run check`,
+  and `schema.test.ts` parses the migration and fails when the two differ
+  by a table, a column, a nullability or a default. Every statement is idempotent
   (`IF NOT EXISTS`, `CREATE OR REPLACE`, `DROP TRIGGER IF EXISTS`), so the whole
   file can be run again safely.
 - A new table has `user_id INTEGER NOT NULL`, an index that leads with
@@ -782,7 +845,7 @@ the rule; they do not restate it.
 
 **A new table or column**
 
-- [ ] appended to `migration.sql`, idempotent (§9)
+- [ ] appended to `migration.sql`, idempotent, and the same in `schema.ts` (§9)
 - [ ] `user_id INTEGER NOT NULL`, an index led by `user_id`, RLS on, `anon`/`authenticated` revoked
 - [ ] a row cap if nothing else bounds it; every list query on it bounded (§7, Storage)
 - [ ] the maintainer-action block carries the exact SQL (§1)
@@ -794,11 +857,12 @@ the rule; they do not restate it.
 - [ ] `{#each}` keyed; `$effect` only for outside-Svelte sync (§4, §7)
 - [ ] any library used only on one branch is `import()`ed there, and `bun run check:bundle` passes (§7)
 - [ ] a state told apart by colour or layout is drawn in a `*.visual.test.ts`, and its new references were looked at (§6)
+- [ ] reachable by keyboard and touch, every colour also said in words, axe clean (§4, Accessibility)
 - [ ] `README.md` feature list updated if a runner can see it (below)
 
 **Any change**
 
-- [ ] `bun run check && bun run lint && bun run test:coverage && bun run test:visual && bun run build && bun run check:bundle`
+- [ ] `bun run check && bun run lint && bun run check:tests && bun run test:coverage && bun run test:visual && bun run build && bun run check:bundle && bun run test:e2e`
 - [ ] a changed invariant updates §3 or §7, and a lint rule if grep can see it (§7)
 - [ ] anything the maintainer has to do by hand is in the block at the end of the reply (§1)
 
@@ -806,6 +870,9 @@ the rule; they do not restate it.
 
 - One concern per pull request. A fix to drift found on the way goes in its
   own commit.
+- A pull request fills in `.github/pull_request_template.md`, which is the
+  "Done means" list above by kind of change. CI proves the commands pass; the
+  list is for what it cannot see.
 - Commit subjects are imperative and sentence-case, with no `feat:`/`fix:`
   prefix ("Cap forecast gain at the current gap to goal"). The body says why,
   and how the change was verified.

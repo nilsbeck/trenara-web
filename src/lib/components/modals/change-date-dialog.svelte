@@ -1,12 +1,7 @@
 <script lang="ts">
 	import type { ScheduledTraining } from '#lib/server/trenara/types.js';
 	import { ChevronLeft, ChevronRight, X, Loader2, TriangleAlert } from '@lucide/svelte';
-	import {
-		describeError,
-		describeResponse,
-		isUnreachableStatus,
-		responseMessage
-	} from '#lib/utils/network.js';
+	import { MoveTrainingStore } from '#lib/stores/move-training.svelte.js';
 
 	let {
 		training,
@@ -34,9 +29,7 @@
 	let dialogEl: HTMLDialogElement | undefined = $state();
 	let pickerDate = $state(new Date());
 	let changeToDate = $state<Date | null>(null);
-	let submitting = $state(false);
-	let error = $state<string | null>(null);
-	let warning = $state<string | null>(null);
+	const move = new MoveTrainingStore();
 
 	// Parse the original training date for highlighting
 	const originalDate = $derived.by(() => {
@@ -52,8 +45,7 @@
 	// on the first tap so it stays out of the dashboard's own chunk.
 	export function open() {
 		changeToDate = null;
-		error = null;
-		warning = null;
+		move.reset();
 		// Start the picker on the month of the training
 		if (originalDate) {
 			pickerDate = new Date(originalDate.getFullYear(), originalDate.getMonth(), 1);
@@ -148,110 +140,18 @@
 		return days;
 	});
 
-	async function handleTest() {
-		if (!changeToDate) return;
-
-		submitting = true;
-		error = null;
-		warning = null;
-
-		const y = changeToDate.getFullYear();
-		const m = String(changeToDate.getMonth() + 1).padStart(2, '0');
-		const d = String(changeToDate.getDate()).padStart(2, '0');
-		const newDate = `${y}-${m}-${d}T00:00:00.000Z`;
-
-		try {
-			const testRes = await fetch('/api/v1/training/move', {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					entryId: training.id,
-					newDate,
-					includeFuture: false,
-					action: 'test'
-				})
-			});
-
-			if (testRes.ok) {
-				const data = await testRes.json();
-				if (data.goal_possible === false) {
-					const hours = Math.floor(data.new_goal_time / 3600);
-					const mins = Math.floor((data.new_goal_time % 3600) / 60);
-					const secs = data.new_goal_time % 60;
-					const newTime = `${hours}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-					warning = `Your goal time would change to ${newTime}. Do you want to continue?`;
-					return;
-				}
-			} else if (isUnreachableStatus(testRes.status)) {
-				// Trenara itself is not answering. Offering "continue" here would
-				// only lead to a save against the same dead connection, so this one
-				// is an error the runner can retry rather than a choice.
-				error = await describeResponse(testRes, 'Could not check this change.');
-				return;
-			} else if (testRes.status >= 400 && testRes.status < 500) {
-				// Goal-related rejection from the backend — treat as a warning the user can override
-				warning =
-					(await responseMessage(testRes)) ??
-					'This change may affect your goal. Do you want to continue?';
-				return;
-			} else {
-				// Backend test endpoint error — treat as warning since save may still work
-				warning =
-					(await responseMessage(testRes)) ??
-					'Could not verify this change. Do you want to continue?';
-				return;
-			}
-
-			// Test passed with goal_possible — proceed to save directly
-			await saveMove(newDate);
-		} catch (e) {
-			error = describeError(e, 'Could not move this session.');
-		} finally {
-			submitting = false;
-		}
+	function moved(trainings: ScheduledTraining[] | null) {
+		if (!trainings) return;
+		close();
+		onMoved?.(trainings);
 	}
 
-	async function saveMove(newDate?: string) {
-		if (!changeToDate) return;
+	async function handleTest() {
+		if (changeToDate) moved(await move.check(training.id, changeToDate));
+	}
 
-		submitting = true;
-		error = null;
-
-		const date =
-			newDate ??
-			(() => {
-				const y = changeToDate.getFullYear();
-				const m = String(changeToDate.getMonth() + 1).padStart(2, '0');
-				const d = String(changeToDate.getDate()).padStart(2, '0');
-				return `${y}-${m}-${d}T00:00:00.000Z`;
-			})();
-
-		try {
-			const saveRes = await fetch('/api/v1/training/move', {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					entryId: training.id,
-					newDate: date,
-					includeFuture: false,
-					action: 'save'
-				})
-			});
-
-			if (!saveRes.ok) {
-				throw new Error(await describeResponse(saveRes, 'Could not move this session.'));
-			}
-
-			const saved = (await saveRes.json().catch(() => null)) as { trainings?: unknown } | null;
-			const trainings = Array.isArray(saved?.trainings) ? saved.trainings : [];
-
-			close();
-			onMoved?.(trainings as ScheduledTraining[]);
-		} catch (e) {
-			error = describeError(e, 'Could not move this session.');
-		} finally {
-			submitting = false;
-		}
+	async function saveMove() {
+		if (changeToDate) moved(await move.save(training.id, changeToDate));
 	}
 </script>
 
@@ -337,16 +237,16 @@
 			</div>
 		</div>
 
-		{#if error}
-			<p class="mt-4 text-sm text-destructive">{error}</p>
+		{#if move.error}
+			<p class="mt-4 text-sm text-destructive">{move.error}</p>
 		{/if}
 
-		{#if warning}
+		{#if move.warning}
 			<div
 				class="mt-4 flex items-start gap-2 rounded-md bg-yellow-500/10 border border-yellow-500/30 p-3"
 			>
 				<TriangleAlert class="h-4 w-4 text-yellow-500 mt-0.5 shrink-0" />
-				<p class="text-sm text-yellow-500">{warning}</p>
+				<p class="text-sm text-yellow-500">{move.warning}</p>
 			</div>
 		{/if}
 
@@ -359,14 +259,14 @@
 			>
 				Cancel
 			</button>
-			{#if warning}
+			{#if move.warning}
 				<button
 					type="button"
-					disabled={submitting}
+					disabled={move.submitting}
 					onclick={() => saveMove()}
 					class="inline-flex items-center gap-2 rounded-md bg-yellow-600 px-4 py-2 text-sm font-medium text-white hover:bg-yellow-500 disabled:opacity-50 transition-colors"
 				>
-					{#if submitting}
+					{#if move.submitting}
 						<Loader2 class="h-4 w-4 animate-spin" />
 						Moving...
 					{:else}
@@ -376,11 +276,11 @@
 			{:else}
 				<button
 					type="button"
-					disabled={!changeToDate || submitting}
+					disabled={!changeToDate || move.submitting}
 					onclick={handleTest}
 					class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
 				>
-					{#if submitting}
+					{#if move.submitting}
 						<Loader2 class="h-4 w-4 animate-spin" />
 						Moving...
 					{:else}

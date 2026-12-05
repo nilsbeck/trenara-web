@@ -47,7 +47,7 @@ async function selectedDay(): Promise<string> {
 			.getAllByRole('button')
 			.find((button) => button.classList.contains('bg-calendar-selected'));
 		if (!cell) throw new Error('nothing selected yet');
-		return cell.textContent?.trim() ?? '';
+		return cell.querySelector('.leading-none')?.textContent?.trim() ?? '';
 	});
 }
 

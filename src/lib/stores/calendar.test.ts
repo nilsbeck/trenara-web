@@ -606,6 +606,60 @@ describe('selectedEntry / selectedActivities', () => {
 		expect(store.selectedActivities.map((e) => e.id)).toEqual([11, 12]);
 	});
 
+	// Failed on the old code: the panel always drew the day's first session, so
+	// the second — and the run matched to it — could not be reached at all. The
+	// run is not "unmatched" (the second session claims it), so it never
+	// reached the Activities tab either.
+	describe('a day with two sessions', () => {
+		function doubleDay() {
+			return select(
+				makeSchedule({
+					trainings: [makeTraining(1, '2025-03-05'), makeTraining(2, '2025-03-05')],
+					entries: [
+						makeEntry('run', '2025-03-05T07:00:00.000Z', 10),
+						makeEntry('run', '2025-03-05T18:00:00.000Z', 11)
+					]
+				})
+			);
+		}
+
+		it('opens on the first session and its run', () => {
+			const store = doubleDay();
+			expect(store.selectedSessionIndex).toBe(0);
+			expect(store.selectedTraining?.id).toBe(1);
+			expect(store.selectedEntry?.id).toBe(10);
+		});
+
+		it('shows the second session and the run matched to it when picked', () => {
+			const store = doubleDay();
+			store.selectSession(1);
+			expect(store.selectedTraining?.id).toBe(2);
+			expect(store.selectedEntry?.id).toBe(11);
+			expect(store.selectedActivities).toEqual([]);
+		});
+
+		it('ignores a session that is not there', () => {
+			const store = doubleDay();
+			store.selectSession(2);
+			store.selectSession(-1);
+			expect(store.selectedTraining?.id).toBe(1);
+		});
+
+		it('starts the next day on its first session', () => {
+			const store = doubleDay();
+			store.selectSession(1);
+			store.setSelectedDate({ year: 2025, month: 2, day: 6 });
+			expect(store.selectedSessionIndex).toBe(0);
+		});
+
+		it('falls back to the last session when the one picked is moved away', () => {
+			const store = doubleDay();
+			store.selectSession(1);
+			store.setSchedule(makeSchedule({ trainings: [makeTraining(1, '2025-03-05')] }));
+			expect(store.selectedTraining?.id).toBe(1);
+		});
+	});
+
 	it('does not count a ride as the run that was planned', () => {
 		const store = select(
 			makeSchedule({

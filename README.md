@@ -62,7 +62,8 @@ everything from the reverse-engineered Trenara API.
   for arrows.
 - **Training details** per day: the planned blocks, a shape bar of the session, and — once you have
   done it — your actual numbers next to the plan. A session you swapped to a ride, a swim or the
-  elliptical is matched with that activity too, not only with a run.
+  elliptical is matched with that activity too, not only with a run. A day with two sessions shows
+  both, one tap apart, each with what you recorded against it.
 - **Activities**: everything else Trenara recorded that day — a second run, a swim, a ride on a rest
   day — gets its own tab, as cards that stay folded to one line each until you open one.
 - **Trenara Intelligence**: when Trenara adjusts a planned session to your recent running load, its

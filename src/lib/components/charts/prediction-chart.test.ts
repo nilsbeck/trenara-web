@@ -76,15 +76,16 @@ function mount(props: Record<string, unknown> = {}) {
  * viewBox width, which is what a browser reports when the two agree.
  */
 async function moveTo(container: HTMLElement, fraction: number) {
-	const svg = container.querySelector('svg[role="img"]') as SVGSVGElement;
+	const slider = container.querySelector('[role="slider"]') as HTMLElement;
+	const svg = slider.querySelector('svg') as SVGSVGElement;
 	svg.getBoundingClientRect = () =>
 		({ left: 0, top: 0, width: WIDTH, height: 260 }) as unknown as DOMRect;
 
 	const PAD_LEFT = 54;
 	const plotWidth = WIDTH - PAD_LEFT - 46;
-	const surface = container.querySelector('rect[fill="transparent"]') as SVGRectElement;
-	surface.dispatchEvent(
-		new MouseEvent('mousemove', {
+	// jsdom has no PointerEvent; the chart only reads `clientX` and `pointerType`.
+	slider.dispatchEvent(
+		new MouseEvent('pointermove', {
 			bubbles: true,
 			clientX: PAD_LEFT + plotWidth * fraction,
 			clientY: 100
@@ -194,5 +195,27 @@ describe('prediction chart', () => {
 				expect(Math.abs(uniqueYs[i] - uniqueYs[j])).toBeGreaterThanOrEqual(14);
 			}
 		}
+	});
+});
+
+describe('prediction chart, without a pointer', () => {
+	afterEach(() => cleanup());
+
+	/**
+	 * The forecast had to be reachable by the pointer or half the chart went
+	 * dead; the same is true of the keys. End lands on race day.
+	 */
+	it('walks the readings and then the forecast with the arrow keys', async () => {
+		const { container } = mount({ projections: [forecastSeries], load });
+		const slider = container.querySelector('[role="slider"]') as HTMLElement;
+		const press = async (key: string) => {
+			slider.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+			await tick();
+			return slider.getAttribute('aria-valuetext') ?? '';
+		};
+
+		expect(await press('Home')).toContain('Time ');
+		expect(await press('End')).toContain('Race day');
+		expect(await press('ArrowLeft')).not.toContain('Race day');
 	});
 });

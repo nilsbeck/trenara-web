@@ -8,13 +8,18 @@
 	--color-background: hsl(220 18% 12%);
 	--color-foreground: hsl(220 14% 90%);
 	--color-primary: hsl(330 81% 60%);
-	--color-primary-foreground: hsl(0 0% 100%);
+	/* Charcoal on pink, not white: white on this pink is 3.6:1, under WCAG's
+	   4.5 for body text, and axe (`e2e/accessibility.e2e.ts`) refuses it. The
+	   pink stays as it is because it is also a text colour on the dark
+	   background, where a darker pink would fail instead. */
+	--color-primary-foreground: hsl(220 18% 12%);
 	--color-secondary: hsl(220 17% 20%);
 	--color-secondary-foreground: hsl(220 14% 90%);
 	--color-destructive: hsl(0 72% 51%);
 	--color-destructive-foreground: hsl(0 0% 100%);
 	--color-muted: hsl(220 17% 20%);
-	--color-muted-foreground: hsl(220 12% 60%);
+	/* 65%, not 60%: 4.4:1 on `muted` was just under WCAG AA; this is 5.2. */
+	--color-muted-foreground: hsl(220 12% 65%);
 	--color-accent: hsl(220 17% 20%);
 	--color-accent-foreground: hsl(220 14% 90%);
 	--color-card: hsl(220 18% 17%);

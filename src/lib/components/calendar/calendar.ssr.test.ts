@@ -50,9 +50,10 @@ function schedule(partial: Partial<Schedule>): Schedule {
 	} as unknown as Schedule;
 }
 
-/** The rendered text, with markup and Svelte's hydration comments stripped. */
+/** What a sighted reader sees: the markup, less comments and screen-reader-only text. */
 function textOf(html: string): string {
 	return html
+		.replace(/<span[^>]*class="sr-only"[^>]*>[^<]*<\/span>/g, '')
 		.replace(/<!--[\s\S]*?-->/g, '')
 		.replace(/<[^>]*>/g, ' ')
 		.replace(/\s+/g, ' ')

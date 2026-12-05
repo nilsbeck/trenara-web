@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { leftToRight, nearest, plotX, step } from '#lib/utils/chart-scrub.js';
 	import { Activity } from '@lucide/svelte';
 	import { formatDateShort, secondsToTimeString } from '#lib/utils/format.js';
 
@@ -173,25 +174,34 @@
 		};
 	});
 
-	function handleMove(e: MouseEvent) {
-		if (data.length === 0) return;
-		const svg = (e.currentTarget as SVGElement).closest('svg');
-		if (!svg) return;
-		const rect = svg.getBoundingClientRect();
-		const scale = rect.width > 0 ? Math.max(1, containerWidth) / rect.width : 1;
-		const mx = (e.clientX - rect.left) * scale - PAD.left;
+	// Pointer and keys alike, through `#lib/utils/chart-scrub`, which says why.
+	const stops = $derived(data.map((_, i) => xPos(i)));
+	const order = $derived(leftToRight(stops));
 
-		let best = Infinity;
-		let pick: number | null = null;
-		for (let i = 0; i < data.length; i++) {
-			const distance = Math.abs(xPos(i) - mx);
-			if (distance < best) {
-				best = distance;
-				pick = i;
-			}
-		}
-		hover = pick;
+	function handlePointer(e: PointerEvent) {
+		const svg = (e.currentTarget as HTMLElement).querySelector('svg');
+		if (!svg || data.length === 0) return;
+		hover = nearest(stops, plotX(e.clientX, svg.getBoundingClientRect(), containerWidth, PAD.left));
 	}
+
+	/** A mouse leaving takes the tooltip with it; a lifted finger leaves it to be read. */
+	function handleLeave(e: PointerEvent) {
+		if (e.pointerType === 'mouse') hover = null;
+	}
+
+	function handleKey(e: KeyboardEvent) {
+		const next = step(hover, e.key, order);
+		if (next === undefined) return;
+		e.preventDefault();
+		hover = next;
+	}
+
+	/** What a screen reader says for the point the keys are on. */
+	const valueText = $derived(
+		hovered
+			? `${hovered.title}: ${hovered.lines.join(', ')}`
+			: 'Use the arrow keys to read each point'
+	);
 
 	/**
 	 * What the change in shape is worth, in marathon minutes at today's fitness.
@@ -240,14 +250,22 @@
 			</span>
 		</div>
 
-		<div class="w-full">
-			<svg
-				viewBox="0 0 {containerWidth} {HEIGHT}"
-				width="100%"
-				height={HEIGHT}
-				role="img"
-				aria-label="Endurance shape over time"
-			>
+		<div
+			class="w-full touch-pan-y rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+			role="slider"
+			tabindex="0"
+			aria-label="Endurance shape over time"
+			aria-valuemin={0}
+			aria-valuemax={Math.max(0, data.length - 1)}
+			aria-valuenow={hover ?? 0}
+			aria-valuetext={valueText}
+			onpointermove={handlePointer}
+			onpointerdown={handlePointer}
+			onpointerleave={handleLeave}
+			onkeydown={handleKey}
+			onblur={() => (hover = null)}
+		>
+			<svg viewBox="0 0 {containerWidth} {HEIGHT}" width="100%" height={HEIGHT} aria-hidden="true">
 				<defs>
 					<linearGradient id="endurance-fill" x1="0" y1="0" x2="0" y2="1">
 						<stop offset="0%" stop-color={LINE} stop-opacity="0.28" />
@@ -321,17 +339,6 @@
 					>
 						Date recorded
 					</text>
-
-					<!-- svelte-ignore a11y_no_static_element_interactions -->
-					<rect
-						x={0}
-						y={0}
-						width={cw}
-						height={ch}
-						fill="transparent"
-						onmousemove={handleMove}
-						onmouseleave={() => (hover = null)}
-					/>
 
 					<!-- Nothing above the tracking surface may take the pointer, or
 					     moving onto the tooltip clears the hover that drew it. -->

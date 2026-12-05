@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { leftToRight, nearest, plotX, step } from '#lib/utils/chart-scrub.js';
 	import { TrendingUp } from '@lucide/svelte';
 	import { formatKm, type DistanceSeries } from '#lib/utils/distance-graph.js';
 
@@ -104,24 +105,39 @@
 	});
 
 	// ── Hover ──────────────────────────────────────────────────────
+	// Pointer and keys alike, through `#lib/utils/chart-scrub`, which says why.
 	let hoverIdx = $state<number | null>(null);
 
-	function handleMove(e: MouseEvent) {
-		if (points.length === 0) return;
-		const svg = (e.currentTarget as SVGElement).closest('svg');
-		if (!svg) return;
-		const rect = svg.getBoundingClientRect();
-		// The viewBox can lag the rendered width by a frame after a resize, so
-		// convert the pointer into viewBox units rather than assuming 1:1.
-		const scale = rect.width > 0 ? Math.max(1, containerWidth) / rect.width : 1;
-		const mx = (e.clientX - rect.left) * scale - PAD.left;
-		if (points.length === 1) {
-			hoverIdx = 0;
-			return;
-		}
-		const seg = cw / (points.length - 1);
-		hoverIdx = Math.max(0, Math.min(points.length - 1, Math.round(mx / seg)));
+	const stops = $derived(points.map((_, i) => xPos(i)));
+	const order = $derived(leftToRight(stops));
+
+	function handlePointer(e: PointerEvent) {
+		const svg = (e.currentTarget as HTMLElement).querySelector('svg');
+		if (!svg || points.length === 0) return;
+		hoverIdx = nearest(
+			stops,
+			plotX(e.clientX, svg.getBoundingClientRect(), containerWidth, PAD.left)
+		);
 	}
+
+	/** A mouse leaving takes the tooltip with it; a lifted finger leaves it to be read. */
+	function handleLeave(e: PointerEvent) {
+		if (e.pointerType === 'mouse') hoverIdx = null;
+	}
+
+	function handleKey(e: KeyboardEvent) {
+		const next = step(hoverIdx, e.key, order);
+		if (next === undefined) return;
+		e.preventDefault();
+		hoverIdx = next;
+	}
+
+	/** What a screen reader says for the point the keys are on. */
+	const valueText = $derived.by(() => {
+		const p = hoverIdx === null ? null : points[hoverIdx];
+		if (!p) return 'Use the arrow keys to read each point';
+		return `${p.fullLabel}: done ${formatKm(p.doneKm, series.unit)}, to do ${formatKm(p.todoKm, series.unit)}`;
+	});
 
 	// ── Totals bar ─────────────────────────────────────────────────
 	const completion = $derived(
@@ -170,13 +186,27 @@
 			`width="100%"` alone did not stop the card widening on every switch.
 			Out of flow, the chart can only ever fit the card.
 		-->
-		<div class="relative w-full" style="height:{HEIGHT}px">
+		<div
+			class="relative w-full touch-pan-y rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+			style="height:{HEIGHT}px"
+			role="slider"
+			tabindex="0"
+			aria-label="Distance done against distance planned, by {series.axisLabel.toLowerCase()}"
+			aria-valuemin={0}
+			aria-valuemax={Math.max(0, points.length - 1)}
+			aria-valuenow={hoverIdx ?? 0}
+			aria-valuetext={valueText}
+			onpointermove={handlePointer}
+			onpointerdown={handlePointer}
+			onpointerleave={handleLeave}
+			onkeydown={handleKey}
+			onblur={() => (hoverIdx = null)}
+		>
 			<svg
 				viewBox="0 0 {Math.max(1, containerWidth)} {HEIGHT}"
 				preserveAspectRatio="xMidYMid meet"
 				class="absolute inset-0 h-full w-full select-none"
-				role="img"
-				aria-label="Distance done against distance planned, by {series.axisLabel.toLowerCase()}"
+				aria-hidden="true"
 			>
 				<defs>
 					<linearGradient id="distance-fill" x1="0" y1="0" x2="0" y2="1">
@@ -273,18 +303,6 @@
 					>
 						{series.axisLabel}
 					</text>
-
-					<!-- Hover surface -->
-					<!-- svelte-ignore a11y_no_static_element_interactions -->
-					<rect
-						x={0}
-						y={0}
-						width={cw}
-						height={ch}
-						fill="transparent"
-						onmousemove={handleMove}
-						onmouseleave={() => (hoverIdx = null)}
-					/>
 
 					{#if hoverIdx !== null && points[hoverIdx]}
 						{@const p = points[hoverIdx]}

@@ -1,26 +1,36 @@
 <script lang="ts">
 	import type { PageServerData } from './$types';
 	import { ArrowLeft, Archive } from '@lucide/svelte';
+	import { addDays, parseLocalDateString } from '#lib/utils/date.js';
 
 	let { data }: { data: PageServerData } = $props();
 
-	function formatDate(dateStr: string): string {
-		return new Date(dateStr).toLocaleDateString('en-US', {
-			year: 'numeric',
-			month: 'short',
-			day: 'numeric'
-		});
+	/*
+		Every date here is a bare `YYYY-MM-DD`, a local day. They used to go
+		through `new Date()`, which reads that shape as UTC midnight: two in the
+		morning in Berlin, so on race day itself — race still to run — the goal
+		already read as Completed, and west of Greenwich every date showed as the
+		day before (agents.md §9, Dates).
+	*/
+	function formatDate(day: string): string {
+		const date = parseLocalDateString(day);
+		if (!date) return day;
+		return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 	}
 
 	function durationWeeks(start: string, end: string): number {
-		const ms = new Date(end).getTime() - new Date(start).getTime();
-		return Math.round(ms / (1000 * 60 * 60 * 24 * 7));
+		const from = parseLocalDateString(start);
+		const to = parseLocalDateString(end);
+		if (!from || !to) return 0;
+		return Math.round((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24 * 7));
 	}
 
 	// Goals are archived while they are still running, so the end date is what
-	// tells a finished goal from the one currently being trained for.
+	// tells a finished goal from the one currently being trained for. Finished
+	// once race day is over, not once it has begun.
 	function isCompleted(end: string): boolean {
-		return new Date(end).getTime() < Date.now();
+		const day = parseLocalDateString(end);
+		return day !== null && addDays(day, 1).getTime() <= Date.now();
 	}
 </script>
 

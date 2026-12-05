@@ -71,6 +71,34 @@ export class SessionDetailStore {
 	#trainingId: number | null = null;
 	#detailRequest: AbortController | null = null;
 
+	/** Whether a delete is on its way, and why the last one failed. */
+	deleting = $state(false);
+	deleteError = $state<string | null>(null);
+
+	/**
+	 * Takes a scheduled session off the plan. Resolves `true` once Trenara has
+	 * accepted it — the caller re-reads the plan, since a delete hands back
+	 * nothing to seat — and `false` with the reason in `deleteError`.
+	 */
+	async remove(trainingId: number): Promise<boolean> {
+		this.deleting = true;
+		this.deleteError = null;
+		try {
+			const res = await fetch('/api/v1/training/delete', {
+				method: 'DELETE',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ trainingId, type: 'scheduled' })
+			});
+			if (!res.ok) throw new Error(await describeResponse(res, 'Could not delete this session.'));
+			return true;
+		} catch (e) {
+			this.deleteError = describeError(e, 'Could not delete this session.');
+			return false;
+		} finally {
+			this.deleting = false;
+		}
+	}
+
 	/**
 	 * Point the store at a training. Safe to call on every render: it only
 	 * refetches when the id actually changes.

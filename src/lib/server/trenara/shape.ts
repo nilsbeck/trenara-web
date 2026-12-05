@@ -11,11 +11,14 @@ import { MalformedResponseError } from './client';
  * unchecked those surface as `Cannot read properties of null` somewhere deep
  * in a component, which names neither the endpoint nor the cause.
  *
- * Deliberately not a schema validator. A strict schema over a
+ * Deliberately not a strict schema. A strict schema over a
  * reverse-engineered API fails on the API's own *additions* — a new field
  * appears upstream and the app stops working, which is a worse failure than
  * the one being prevented. So these check only the handful of things the app
  * would immediately crash on, and pass everything else through untouched.
+ * The three responses the app reads deepest — the week, the goal and the
+ * stats — go one step further in `response-schemas.ts`: loose Zod schemas
+ * over exactly the fields that are read, still blind to anything added.
  *
  * A failure is a {@link MalformedResponseError}, which `describeFailure`
  * already answers with 502 and "Trenara sent a response this app could not

@@ -28,6 +28,7 @@ import { fetchClient } from './client';
 import { TokenType } from '#lib/server/auth/types.js';
 import { cachedRead, CacheKey, invalidate } from './read-cache';
 import { expectArray, expectCollections, expectObject } from './shape';
+import { expectGoal, expectSchedule } from './response-schemas';
 
 function bearerHeader(cookies: Cookies): Record<string, string> {
 	return { Authorization: `Bearer ${cookies.get(TokenType.AccessToken)}` };
@@ -101,11 +102,13 @@ export const trainingApi = {
 	 * a goal, so it only changes when the runner changes it in Trenara itself.
 	 */
 	async getGoal(cookies: Cookies): Promise<Goal> {
-		return cachedRead(cookies, CacheKey.goal, () =>
-			fetchClient.get<Goal>('/api/goal', {
-				headers: bearerHeader(cookies),
-				cookies
-			})
+		return cachedRead(cookies, CacheKey.goal, async () =>
+			expectGoal(
+				await fetchClient.get<unknown>('/api/goal', {
+					headers: bearerHeader(cookies),
+					cookies
+				})
+			)
 		);
 	},
 
@@ -125,13 +128,11 @@ export const trainingApi = {
 			cookies,
 			CacheKey.week(timestamp),
 			async () =>
-				expectCollections<Schedule>(
+				expectSchedule(
 					await fetchClient.get<unknown>(`/api/schedule/week/?timestamp=${timestamp}`, {
 						headers: bearerHeader(cookies),
 						cookies
-					}),
-					'/api/schedule/week/',
-					['trainings', 'strength_trainings', 'entries']
+					})
 				),
 			{ fresh }
 		);

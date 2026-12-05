@@ -5,6 +5,6 @@
 		"strict": true,
 		"noImplicitAny": true
 	},
-	"include": ["src", "vite.config.ts"],
+	"include": ["src", "e2e", "scripts", "vite.config.ts", "vitest.*.ts"],
 	"exclude": ["src/service-worker"]
 }
