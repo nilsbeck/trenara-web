@@ -224,7 +224,6 @@ export default tseslint.config(
 		rules: { 'max-lines': ['error', { max: 450 }] }
 	},
 	...Object.entries({
-		'src/lib/components/calendar/training-details.svelte': 822,
 		'src/lib/components/charts/prediction-chart.svelte': 786,
 		'src/lib/components/training/session-setup-sheet.svelte': 709
 	}).map(([file, max]) => ({ files: [file], rules: { 'max-lines': ['error', { max }] } })),
