@@ -2,6 +2,7 @@ import { supabase } from './client';
 import { isUniqueViolation, storageFailed } from './errors';
 import { generateShareToken } from '#lib/server/share/token.js';
 import type { SharedSnapshot } from '#lib/server/share/snapshot.js';
+import type { Json } from './schema';
 
 /**
  * A share link, as the owner sees it.
@@ -208,7 +209,11 @@ export class GoalShareDAO {
 	): Promise<{ written: boolean }> {
 		const { data, error } = await supabase
 			.from('goal_share')
-			.update({ snapshot, snapshot_at: new Date().toISOString() })
+			// `SharedSnapshot` is an interface, which TypeScript will not read as
+			// the index-signatured `Json` even though every field is JSON. The
+			// projection is built by `snapshot.ts` and pinned by its tests; the
+			// cast is the column's type, not a loosening of what goes in it.
+			.update({ snapshot: snapshot as unknown as Json, snapshot_at: new Date().toISOString() })
 			.eq('user_id', userId)
 			.eq('goal_id', goalId)
 			.is('revoked_at', null)

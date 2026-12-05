@@ -696,7 +696,12 @@ capture, and use the path exactly as recorded — trailing slashes vary.
 ### Touching the database
 
 - Append to `src/lib/server/db/migration.sql`; never edit what is already
-  there, because it has already been run. Every statement is idempotent
+  there, because it has already been run. Add the same table or column to
+  `TABLES` in `src/lib/server/db/schema.ts` in the same commit: that is
+  what types the client (`createClient<Database>`), so a misspelt column
+  in `.eq()` or `.select()` or a wrongly typed insert fails `bun run check`,
+  and `schema.test.ts` parses the migration and fails when the two differ
+  by a table, a column, a nullability or a default. Every statement is idempotent
   (`IF NOT EXISTS`, `CREATE OR REPLACE`, `DROP TRIGGER IF EXISTS`), so the whole
   file can be run again safely.
 - A new table has `user_id INTEGER NOT NULL`, an index that leads with
@@ -807,7 +812,7 @@ the rule; they do not restate it.
 
 **A new table or column**
 
-- [ ] appended to `migration.sql`, idempotent (§9)
+- [ ] appended to `migration.sql`, idempotent, and the same in `schema.ts` (§9)
 - [ ] `user_id INTEGER NOT NULL`, an index led by `user_id`, RLS on, `anon`/`authenticated` revoked
 - [ ] a row cap if nothing else bounds it; every list query on it bounded (§7, Storage)
 - [ ] the maintainer-action block carries the exact SQL (§1)
