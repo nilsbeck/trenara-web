@@ -11,6 +11,7 @@
 	import CalendarGrid from './calendar-grid.svelte';
 	import StrengthDetails from './strength-details.svelte';
 	import TrainingSummary from './training-summary.svelte';
+	import SessionSwitcher from './session-switcher.svelte';
 	import ActivityList from './activity-list.svelte';
 	import { applyRaceTarget, readRaceTargetCookie, targetFor } from '#lib/utils/race-target.js';
 
@@ -64,7 +65,7 @@
 	});
 
 	const notSaved = $derived(store.error instanceof MonthNotSavedError);
-	const training = $derived(store.filteredTrainings[0] ?? null);
+	const training = $derived(store.selectedTraining);
 
 	// The race time chosen on this device, drawn here as on the dashboard: a
 	// race run without signal is exactly when this page is open. The cookie is
@@ -138,6 +139,11 @@
 				{:else if tab === 'activities'}
 					<ActivityList {activities} isLoading={false} />
 				{:else}
+					<SessionSwitcher
+						sessions={store.filteredTrainings}
+						selected={store.selectedSessionIndex}
+						onselect={(i) => store.selectSession(i)}
+					/>
 					<TrainingSummary
 						training={drawnTraining}
 						{entry}

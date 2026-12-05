@@ -514,12 +514,35 @@ export function createCalendarStore(initialDate: Date, options: CalendarStoreOpt
 	);
 
 	/**
-	 * What the runner did for the session on screen (the day's first, as
-	 * `calendar-details` shows), whatever the activity — a ride for a session
-	 * swapped to a ride. `null` when the day has no session or it was not done.
+	 * Which of the day's sessions is on screen, remembered with the day it was
+	 * picked on so that choosing another day starts again at its first.
+	 *
+	 * A day can hold two sessions — a double day, or a session moved onto a
+	 * day that had one — and the panel used to draw `filteredTrainings[0]`
+	 * only: the second, and whatever was recorded against it, could not be
+	 * reached at all. Its activity was not "unmatched" either (the matcher
+	 * paired it with the second session), so it did not reach the Activities
+	 * tab; it was simply invisible.
+	 */
+	let sessionPick = $state<{ day: string | null; index: number }>({ day: null, index: 0 });
+
+	const selectedSessionIndex = $derived.by(() => {
+		const index = sessionPick.day === selectedDateString ? sessionPick.index : 0;
+		return Math.min(index, Math.max(filteredTrainings.length - 1, 0));
+	});
+
+	/** The session the panel draws: the day's first unless another was picked. */
+	const selectedTraining = $derived<ScheduledTraining | null>(
+		filteredTrainings[selectedSessionIndex] ?? null
+	);
+
+	/**
+	 * What the runner did for the session on screen, whatever the activity —
+	 * a ride for a session swapped to a ride. `null` when the day has no
+	 * session or it was not done.
 	 */
 	const selectedEntry = $derived.by<Entry | null>(() => {
-		const training = filteredTrainings[0];
+		const training = selectedTraining;
 		return training ? (selectedDayMatch.byTraining.get(training.id) ?? null) : null;
 	});
 
@@ -1433,6 +1456,17 @@ export function createCalendarStore(initialDate: Date, options: CalendarStoreOpt
 		},
 		get weekDays() {
 			return weekDays;
+		},
+		get selectedTraining() {
+			return selectedTraining;
+		},
+		get selectedSessionIndex() {
+			return selectedSessionIndex;
+		},
+		/** Show the day's `index`th session; out of range is ignored. */
+		selectSession(index: number) {
+			if (index < 0 || index >= filteredTrainings.length) return;
+			sessionPick = { day: selectedDateString, index };
 		},
 		get selectedEntry() {
 			return selectedEntry;

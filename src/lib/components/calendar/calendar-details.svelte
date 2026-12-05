@@ -7,6 +7,7 @@
 	import StrengthDetails from './strength-details.svelte';
 	import NutritionDetails from './nutrition-details.svelte';
 	import ActivityList from './activity-list.svelte';
+	import SessionSwitcher from './session-switcher.svelte';
 	import type { RaceTarget } from '#lib/utils/race-target.js';
 
 	let {
@@ -157,9 +158,8 @@
 		[Tab.Activities]: 'Activities'
 	};
 
-	const selectedTraining = $derived(
-		store.filteredTrainings.length > 0 ? store.filteredTrainings[0] : null
-	);
+	// The day's first session unless the runner picked another (`SessionSwitcher`).
+	const selectedTraining = $derived(store.selectedTraining);
 	// Paired by `#lib/utils/entry-match`, so a session swapped to a ride finds
 	// the ride — not only a run, as when this took the day's first `run` entry.
 	const selectedEntry = $derived(store.selectedEntry);
@@ -193,6 +193,11 @@
 
 		<div class="p-4">
 			{#if activeTab === Tab.Training}
+				<SessionSwitcher
+					sessions={store.filteredTrainings}
+					selected={store.selectedSessionIndex}
+					onselect={(i) => store.selectSession(i)}
+				/>
 				<TrainingDetails
 					selectedDate={store.selectedDateString}
 					training={selectedTraining}
