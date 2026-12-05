@@ -10,20 +10,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Reaching the REST root needs no privilege at all, so it is done with
-      # the anon key. It used to send SUPABASE_SERVICE_ROLE_KEY — the most
-      # privileged credential in the project — for a liveness check, under
-      # `curl -v`, which prints request headers into the workflow log. Actions
-      # masks registered secrets there, so nothing leaked; sending it at all
-      # was still the wrong shape.
-      #
-      # The fallback keeps this working before SUPABASE_ANON_KEY is added as a
-      # repository secret. Once it is, the service role key can be dropped from
-      # this workflow's reach entirely.
+      # the anon key and nothing else. It used to send
+      # SUPABASE_SERVICE_ROLE_KEY — the most privileged credential in the
+      # project — for a liveness check, and then fell back to it while
+      # SUPABASE_ANON_KEY did not exist. The anon key ended up stored under the
+      # service role's name instead, so the fallback was what ran; a secret
+      # named for the service role is one somebody will one day fill with the
+      # service role. This workflow reads the anon key under its own name only,
+      # and says so plainly when it is missing rather than reaching further.
       - name: Ping Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          PING_KEY: ${{ secrets.SUPABASE_ANON_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add the project's anon key as the repository secret SUPABASE_ANON_KEY (Supabase: Project Settings → API)."
+            exit 1
+          fi
           echo "Pinging Supabase at $(date)"
-          curl -fsS -o /dev/null "$SUPABASE_URL/rest/v1/" -H "apikey: $PING_KEY"
+          curl -fsS -o /dev/null "$SUPABASE_URL/rest/v1/" -H "apikey: $SUPABASE_ANON_KEY"
           echo "Ping successful"
