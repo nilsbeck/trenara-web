@@ -505,12 +505,12 @@ describe('filteredStrengthTrainings', () => {
 });
 
 // ─────────────────────────────────────────────────────────────
-// selectedRunEntries
+// selectedEntry / selectedActivities
 // ─────────────────────────────────────────────────────────────
-describe('selectedRunEntries', () => {
-	function makeEntry(type: string, startTime: string) {
+describe('selectedEntry / selectedActivities', () => {
+	function makeEntry(type: string, startTime: string, id = 10, crossType: string | null = null) {
 		return {
-			id: 10,
+			id,
 			name: 'Run',
 			start_time: startTime,
 			type,
@@ -540,7 +540,7 @@ describe('selectedRunEntries', () => {
 			laps: [],
 			allow_shoe: true,
 			ask_feedback: false,
-			cross_type: null,
+			cross_type: crossType,
 			cross_percentage: null,
 			cross_percentage_min: null,
 			cross_percentage_max: null,
@@ -548,27 +548,128 @@ describe('selectedRunEntries', () => {
 		};
 	}
 
-	it('returns run entries for the selected date', () => {
+	function makeTraining(id: number, day: string, crossType: string | null = null) {
+		return {
+			id,
+			day_long: day,
+			title: 'Session',
+			cross_type: crossType
+		} as unknown as ScheduledTraining;
+	}
+
+	function select(schedule: Schedule) {
 		const store = createCalendarStore(new Date('2025-03-05'));
-		store.setSchedule(makeSchedule({ entries: [makeEntry('run', '2025-03-05T08:00:00.000Z')] }));
+		store.setSchedule(schedule);
 		store.setSelectedDate({ year: 2025, month: 2, day: 5 });
-		expect(store.selectedRunEntries).toHaveLength(1);
+		return store;
+	}
+
+	it("pairs the day's run with its run session", () => {
+		const store = select(
+			makeSchedule({
+				trainings: [makeTraining(1, '2025-03-05')],
+				entries: [makeEntry('run', '2025-03-05T08:00:00.000Z')]
+			})
+		);
+		expect(store.selectedEntry?.id).toBe(10);
+		expect(store.selectedActivities).toEqual([]);
 	});
 
-	it('excludes strength entries from selectedRunEntries', () => {
-		const store = createCalendarStore(new Date('2025-03-05'));
-		store.setSchedule(
-			makeSchedule({ entries: [makeEntry('strength', '2025-03-05T08:00:00.000Z')] })
+	// Failed on the old code: the session swapped to a ride looked only for a
+	// `run` entry, found none, and the ride was shown nowhere.
+	it('pairs a session swapped to a ride with the ride', () => {
+		const store = select(
+			makeSchedule({
+				trainings: [makeTraining(1, '2025-03-05', 'road_bike')],
+				entries: [makeEntry('cycling', '2025-03-05T08:00:00.000Z')]
+			})
 		);
-		store.setSelectedDate({ year: 2025, month: 2, day: 5 });
-		expect(store.selectedRunEntries).toHaveLength(0);
+		expect(store.selectedEntry?.id).toBe(10);
+		expect(store.selectedActivities).toEqual([]);
+	});
+
+	it('lists what no session claimed as activities', () => {
+		const store = select(
+			makeSchedule({
+				trainings: [makeTraining(1, '2025-03-05')],
+				entries: [
+					makeEntry('run', '2025-03-05T08:00:00.000Z', 10),
+					makeEntry('swimming', '2025-03-05T12:00:00.000Z', 11),
+					makeEntry('run', '2025-03-05T18:00:00.000Z', 12)
+				]
+			})
+		);
+		expect(store.selectedEntry?.id).toBe(10);
+		expect(store.selectedActivities.map((e) => e.id)).toEqual([11, 12]);
+	});
+
+	it('does not count a ride as the run that was planned', () => {
+		const store = select(
+			makeSchedule({
+				trainings: [makeTraining(1, '2025-03-05')],
+				entries: [makeEntry('cycling', '2025-03-05T08:00:00.000Z')]
+			})
+		);
+		expect(store.selectedEntry).toBeNull();
+		expect(store.selectedActivities).toHaveLength(1);
+	});
+
+	it('lists a run on a rest day as an activity', () => {
+		const store = select(makeSchedule({ entries: [makeEntry('run', '2025-03-05T08:00:00.000Z')] }));
+		expect(store.selectedEntry).toBeNull();
+		expect(store.selectedActivities).toHaveLength(1);
 	});
 
 	it('excludes entries from other dates', () => {
-		const store = createCalendarStore(new Date('2025-03-05'));
-		store.setSchedule(makeSchedule({ entries: [makeEntry('run', '2025-03-06T08:00:00.000Z')] }));
-		store.setSelectedDate({ year: 2025, month: 2, day: 5 });
-		expect(store.selectedRunEntries).toHaveLength(0);
+		const store = select(
+			makeSchedule({
+				trainings: [makeTraining(1, '2025-03-05')],
+				entries: [makeEntry('run', '2025-03-06T08:00:00.000Z')]
+			})
+		);
+		expect(store.selectedEntry).toBeNull();
+		expect(store.selectedActivities).toHaveLength(0);
+	});
+
+	it("marks a swapped session's day completed once the ride synced", () => {
+		const store = select(
+			makeSchedule({
+				trainings: [makeTraining(1, '2025-03-04', 'road_bike')],
+				entries: [makeEntry('road_bike', '2025-03-04T08:00:00.000Z')]
+			})
+		);
+		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'run')).toBe(
+			'completed'
+		);
+	});
+
+	it('keeps a planned run missed when only a ride was recorded', () => {
+		const store = select(
+			makeSchedule({
+				trainings: [makeTraining(1, '2025-03-04')],
+				entries: [makeEntry('cycling', '2025-03-04T08:00:00.000Z')]
+			})
+		);
+		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'run')).toBe('missed');
+	});
+
+	it('marks a rest day with any recorded activity completed', () => {
+		const store = select(
+			makeSchedule({ entries: [makeEntry('swimming', '2025-03-04T08:00:00.000Z')] })
+		);
+		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'run')).toBe(
+			'completed'
+		);
+	});
+
+	it('does not mark a rest day completed for strength alone', () => {
+		const store = select(
+			makeSchedule({ entries: [makeEntry('strength', '2025-03-04T08:00:00.000Z')] })
+		);
+		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'run')).toBe('none');
+		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'strength')).toBe(
+			'completed'
+		);
 	});
 });
 
@@ -865,14 +966,15 @@ describe('selectedStrengthEntries', () => {
 });
 
 // ─────────────────────────────────────────────────────────────
-// selectedRunEntries / selectedStrengthEntries — no schedule
+// selectedEntry / selectedStrengthEntries — no schedule
 // ─────────────────────────────────────────────────────────────
-describe('selectedRunEntries / selectedStrengthEntries — no schedule set', () => {
-	it('selectedRunEntries returns [] when schedule is null (??[] branch)', () => {
+describe('selectedEntry / selectedStrengthEntries — no schedule set', () => {
+	it('selectedEntry and selectedActivities are empty when schedule is null (??[] branch)', () => {
 		// No setSchedule call — schedule is null, triggers ?? []
 		const store = createCalendarStore(new Date('2025-03-05'));
 		store.setSelectedDate({ year: 2025, month: 2, day: 5 });
-		expect(store.selectedRunEntries).toEqual([]);
+		expect(store.selectedEntry).toBeNull();
+		expect(store.selectedActivities).toEqual([]);
 	});
 
 	it('selectedStrengthEntries returns [] when schedule is null (??[] branch)', () => {
@@ -884,9 +986,9 @@ describe('selectedRunEntries / selectedStrengthEntries — no schedule set', () 
 });
 
 // ─────────────────────────────────────────────────────────────
-// selectedRunEntries — no date selected
+// selectedActivities — no date selected
 // ─────────────────────────────────────────────────────────────
-describe('selectedRunEntries — no date selected', () => {
+describe('selectedActivities — no date selected', () => {
 	it('returns empty array when no date is selected', () => {
 		const store = createCalendarStore(new Date('2025-03-05'));
 		store.setSchedule(
@@ -933,7 +1035,7 @@ describe('selectedRunEntries — no date selected', () => {
 			})
 		);
 		// No setSelectedDate call — selectedDateString is null → filter returns false for all entries
-		expect(store.selectedRunEntries).toHaveLength(0);
+		expect(store.selectedActivities).toHaveLength(0);
 	});
 });
 

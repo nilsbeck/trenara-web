@@ -22,6 +22,7 @@ import {
 import { entryLocalDate, mergeSchedule, type SchedulePayload } from '#lib/utils/schedule.js';
 import { reconcileRatedEntries } from '#lib/utils/rated-locally.js';
 import { buildOfflinePlan, type OfflinePlan } from '#lib/utils/offline-plan.js';
+import { entryKind, matchDay } from '#lib/utils/entry-match.js';
 
 export type CalendarDate = {
 	year: number;
@@ -42,7 +43,8 @@ export type TrainingStatus = 'none' | 'scheduled' | 'completed' | 'missed';
 export enum Tab {
 	Training = 'training',
 	Strength = 'strength',
-	Nutrition = 'nutrition'
+	Nutrition = 'nutrition',
+	Activities = 'activities'
 }
 
 export interface CalendarStoreOptions {
@@ -163,22 +165,40 @@ function buildStatusIndex(schedule: Schedule): StatusIndex {
 	// A row the API sent without a readable date is skipped. It cannot be drawn
 	// in any cell anyway, and reaching into it used to throw here — taking the
 	// whole month down over one malformed row.
+	const trainingsByDay = new Map<string, ScheduledTraining[]>();
 	for (const t of schedule.trainings ?? []) {
 		const day = isoToDateString(t.day_long);
-		if (day) scheduledRuns.add(day);
+		if (!day) continue;
+		scheduledRuns.add(day);
+		const list = trainingsByDay.get(day);
+		if (list) list.push(t);
+		else trainingsByDay.set(day, [t]);
 	}
 	for (const s of schedule.strength_trainings ?? []) {
 		const day = isoToDateString(s.day);
 		if (day) scheduledStrength.add(day);
 	}
+	const entriesByDay = new Map<string, Entry[]>();
 	for (const e of schedule.entries ?? []) {
 		const d = entryLocalDate(e.start_time);
 		if (!d) continue;
-		if (e.type === 'run') {
-			completedRuns.add(d);
-		} else if (e.type === 'strength') {
-			completedStrength.add(d);
+		const list = entriesByDay.get(d);
+		if (list) list.push(e);
+		else entriesByDay.set(d, [e]);
+	}
+
+	// A planned day is done when its session was paired with what the runner
+	// did — `matchDay` decides that, the same way the day's own card does, so a
+	// session swapped to a ride and ridden reads as done. It used to count any
+	// entry typed `run`, which left the ride's day marked missed. A day with no
+	// session is done when anything other than strength was recorded on it.
+	for (const [day, entries] of entriesByDay) {
+		const planned = trainingsByDay.get(day);
+		const { byTraining, unmatched } = matchDay(planned ?? [], entries, scheduledStrength.has(day));
+		if (byTraining.size > 0 || (!planned && unmatched.some((e) => entryKind(e) !== 'strength'))) {
+			completedRuns.add(day);
 		}
+		if (entries.some((e) => entryKind(e) === 'strength')) completedStrength.add(day);
 	}
 
 	return { scheduledRuns, completedRuns, scheduledStrength, completedStrength };
@@ -456,13 +476,35 @@ export function createCalendarStore(initialDate: Date, options: CalendarStoreOpt
 		return indexes;
 	});
 
-	// Derived: entries filtered for selected date (run) — uses cached dates
-	const selectedRunEntries = $derived(
+	// Derived: every entry recorded on the selected date — uses cached dates
+	const selectedDayEntries = $derived(
 		schedule?.entries?.filter((entry: Entry) => {
 			if (!selectedDateString) return false;
-			return entryDates.get(entry) === selectedDateString && entry.type === 'run';
+			return entryDates.get(entry) === selectedDateString;
 		}) ?? []
 	);
+
+	/** The selected day's entries, paired with its sessions (`#lib/utils/entry-match`). */
+	const selectedDayMatch = $derived(
+		matchDay(filteredTrainings, selectedDayEntries, filteredStrengthTrainings.length > 0)
+	);
+
+	/**
+	 * What the runner did for the session on screen (the day's first, as
+	 * `calendar-details` shows), whatever the activity — a ride for a session
+	 * swapped to a ride. `null` when the day has no session or it was not done.
+	 */
+	const selectedEntry = $derived.by<Entry | null>(() => {
+		const training = filteredTrainings[0];
+		return training ? (selectedDayMatch.byTraining.get(training.id) ?? null) : null;
+	});
+
+	/**
+	 * Everything recorded on the selected day that no session claimed: a second
+	 * run, a swim, a ride on a rest day. Drawn on the Activities tab; before it
+	 * existed these were read from Trenara and shown nowhere.
+	 */
+	const selectedActivities = $derived(selectedDayMatch.unmatched);
 
 	// Derived: entries filtered for selected date (strength) — uses cached dates
 	const selectedStrengthEntries = $derived(
@@ -1366,8 +1408,11 @@ export function createCalendarStore(initialDate: Date, options: CalendarStoreOpt
 		get weekDays() {
 			return weekDays;
 		},
-		get selectedRunEntries() {
-			return selectedRunEntries;
+		get selectedEntry() {
+			return selectedEntry;
+		},
+		get selectedActivities() {
+			return selectedActivities;
 		},
 		get selectedStrengthEntries() {
 			return selectedStrengthEntries;
