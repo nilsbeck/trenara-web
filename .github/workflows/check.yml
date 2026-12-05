@@ -121,6 +121,29 @@ jobs:
       - name: Test with coverage
         run: bun run test:coverage
 
+      # jsdom has no layout and applies no stylesheet, so a dot drawn the wrong
+      # colour or a card that does not fold passes every test above. These
+      # mount components in Chromium and compare screenshots with the
+      # references in `__screenshots__/`. The browser build is the one the
+      # `playwright` version in package.json names, the same one the
+      # references were taken with.
+      - name: Install Chromium for visual tests
+        run: bunx playwright install --with-deps chromium
+
+      - name: Visual render tests
+        run: bun run test:visual
+
+      # On a mismatch, the actual and diff images are what tell a regression
+      # from a reference that needs updating — keep them where a reviewer can
+      # open them.
+      - name: Upload visual test diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-test-diffs
+          path: .vitest/attachments/
+          if-no-files-found: ignore
+
       # A broken production build used to be discovered by Vercel, which is a
       # slow way to find out — and agents.md records that branches are tried as
       # preview deployments rather than locally, so it was the *only* way.

@@ -18,6 +18,8 @@ export default defineConfig({
 	resolve: { conditions: ['browser'] },
 	test: {
 		include: ['src/**/*.{test,spec}.{js,ts}'],
+		// Drawn in a real browser by `vitest.visual.config.ts`; jsdom cannot.
+		exclude: ['src/**/*.visual.test.ts', 'node_modules/**'],
 		environment: 'jsdom',
 		globals: true,
 		setupFiles: ['src/lib/server/database/test-setup.ts'],

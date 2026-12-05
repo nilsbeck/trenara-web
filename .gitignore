@@ -10,6 +10,8 @@ node_modules
 
 # Test output
 /coverage
+# Visual tests: the actual and diff images of a failed screenshot comparison.
+/.vitest
 
 # OS
 .DS_Store

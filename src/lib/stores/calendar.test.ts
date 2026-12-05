@@ -2632,3 +2632,76 @@ describe('readOnly', () => {
 		expect(store.schedule?.id).toBe(3);
 	});
 });
+
+// ─────────────────────────────────────────────────────────────
+// A week that spans two months
+// ─────────────────────────────────────────────────────────────
+/**
+ * Folded to a week, the grid draws days of the neighbouring month. Trenara's
+ * weeks run Monday to Sunday, so September's own load already holds the week
+ * that starts on Monday 31 August; those days are drawn from it until
+ * August's own copy is in the cache, and from August's after that. The
+ * statuses added with activity matching — unplanned, strength unplanned —
+ * must survive both routes.
+ */
+describe('statuses across the turn of a month', () => {
+	function entry(id: number, startTime: string, type: string) {
+		return {
+			id,
+			type,
+			start_time: startTime,
+			cross_type: null,
+			rpe: null
+		} as unknown as Schedule['entries'][number];
+	}
+	const training = (id: number, day: string, crossType: string | null = null) =>
+		({ id, day_long: day, cross_type: crossType }) as unknown as ScheduledTraining;
+
+	// Wednesday 2 September 2026; its week starts on Monday 31 August.
+	const TODAY = new Date(2026, 8, 2, 12, 0);
+	const AUG_31 = { year: 2026, month: 7, day: 31 };
+
+	function september(): Schedule {
+		return makeSchedule({
+			id: 9,
+			start_day_long: '2026-08-31',
+			trainings: [training(1, '2026-09-01', 'road_bike')],
+			entries: [
+				// A ride on the rest day that is the last of August.
+				entry(10, '2026-08-31T18:00:00+02:00', 'cycling'),
+				// The swapped session, ridden.
+				entry(11, '2026-09-01T18:00:00+02:00', 'cycling'),
+				// Strength with no strength session.
+				entry(12, '2026-08-31T07:00:00+02:00', 'strength')
+			]
+		});
+	}
+
+	it("reads August's last day from September's weeks before August is loaded", () => {
+		const store = createCalendarStore(TODAY);
+		store.setSchedule(september());
+		expect(store.getTrainingStatusForDay(AUG_31, 'run')).toBe('unplanned');
+		expect(store.getTrainingStatusForDay(AUG_31, 'strength')).toBe('unplanned');
+		expect(store.getTrainingStatusForDay({ year: 2026, month: 8, day: 1 }, 'run')).toBe(
+			'completed'
+		);
+	});
+
+	it("reads it from August's own copy once that is in the cache, in the folded week", async () => {
+		const store = createCalendarStore(TODAY);
+		store.setSchedule(september());
+		// August's copy says the same day held a planned run, done — it is the
+		// copy that speaks for August once it has arrived.
+		store.setSchedule(
+			makeSchedule({
+				id: 8,
+				trainings: [training(2, '2026-08-31')],
+				entries: [entry(20, '2026-08-31T07:00:00+02:00', 'run')]
+			}),
+			new Date(2026, 7, 1)
+		);
+		await store.setViewMode('week');
+
+		expect(store.getTrainingStatusForDay(AUG_31, 'run')).toBe('completed');
+	});
+});
