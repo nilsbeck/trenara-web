@@ -6,6 +6,7 @@
 	import TrainingDetails from './training-details.svelte';
 	import StrengthDetails from './strength-details.svelte';
 	import NutritionDetails from './nutrition-details.svelte';
+	import ActivityList from './activity-list.svelte';
 	import type { RaceTarget } from '#lib/utils/race-target.js';
 
 	let {
@@ -101,6 +102,9 @@
 	// ── Derived helpers ────────────────────────────────────────────
 	const hasTraining = $derived(store.filteredTrainings.length > 0);
 	const hasStrength = $derived(store.filteredStrengthTrainings.length > 0);
+	// What the runner did that no session claimed: an extra run, a swim, a ride
+	// on a rest day. The tab only exists on a day that has some.
+	const hasActivities = $derived(store.selectedActivities.length > 0);
 
 	// Show Nutrition tab whenever there's a training — nutrition data is fetched
 	// lazily from the API (the nutritional_advice field on the training object is
@@ -111,6 +115,7 @@
 		const tabs: Tab[] = [];
 		if (hasTraining) tabs.push(Tab.Training);
 		if (hasStrength) tabs.push(Tab.Strength);
+		if (hasActivities) tabs.push(Tab.Activities);
 		if (hasNutrition) tabs.push(Tab.Nutrition);
 		return tabs;
 	});
@@ -127,6 +132,8 @@
 			activeTab = Tab.Training;
 		} else if (hasStrength) {
 			activeTab = Tab.Strength;
+		} else if (hasActivities) {
+			activeTab = Tab.Activities;
 		} else if (hasNutrition) {
 			activeTab = Tab.Nutrition;
 		} else {
@@ -146,15 +153,16 @@
 	const TAB_LABELS: Record<Tab, string> = {
 		[Tab.Training]: 'Training',
 		[Tab.Strength]: 'Strength',
-		[Tab.Nutrition]: 'Nutrition'
+		[Tab.Nutrition]: 'Nutrition',
+		[Tab.Activities]: 'Activities'
 	};
 
 	const selectedTraining = $derived(
 		store.filteredTrainings.length > 0 ? store.filteredTrainings[0] : null
 	);
-	const selectedEntry = $derived(
-		store.selectedRunEntries.length > 0 ? store.selectedRunEntries[0] : null
-	);
+	// Paired by `#lib/utils/entry-match`, so a session swapped to a ride finds
+	// the ride — not only a run, as when this took the day's first `run` entry.
+	const selectedEntry = $derived(store.selectedEntry);
 	const selectedStrength = $derived(
 		store.filteredStrengthTrainings.length > 0 ? store.filteredStrengthTrainings[0] : null
 	);
@@ -209,6 +217,8 @@
 					strengthData={selectedStrength}
 					isLoading={store.isLoading}
 				/>
+			{:else if activeTab === Tab.Activities}
+				<ActivityList activities={store.selectedActivities} isLoading={store.isLoading} />
 			{:else if activeTab === Tab.Nutrition}
 				<NutritionDetails
 					selectedDate={store.selectedDateString}

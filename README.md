@@ -61,7 +61,10 @@ everything from the reverse-engineered Trenara API.
   month name folds or unfolds it anytime, and you swipe between weeks or months instead of hunting
   for arrows.
 - **Training details** per day: the planned blocks, a shape bar of the session, and — once you have
-  run it — your actual numbers next to the plan.
+  done it — your actual numbers next to the plan. A session you swapped to a ride, a swim or the
+  elliptical is matched with that activity too, not only with a run.
+- **Activities**: everything else Trenara recorded that day — a second run, a swim, a ride on a rest
+  day — gets its own tab, as cards that stay folded to one line each until you open one.
 - **Trenara Intelligence**: when Trenara adjusts a planned session to your recent running load, its
   explanation sits above the training, as it does in the mobile app.
 - **Strength sessions** with their exercises, and the **nutrition advice** and meal plan for the day,

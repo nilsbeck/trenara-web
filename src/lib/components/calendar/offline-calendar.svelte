@@ -11,6 +11,7 @@
 	import CalendarGrid from './calendar-grid.svelte';
 	import StrengthDetails from './strength-details.svelte';
 	import TrainingSummary from './training-summary.svelte';
+	import ActivityList from './activity-list.svelte';
 	import { applyRaceTarget, readRaceTargetCookie, targetFor } from '#lib/utils/race-target.js';
 
 	/**
@@ -71,20 +72,31 @@
 	const raceTarget = typeof document !== 'undefined' ? readRaceTargetCookie(document.cookie) : null;
 	const raceSeconds = $derived(targetFor(training, raceTarget));
 	const drawnTraining = $derived(training ? applyRaceTarget(training, raceSeconds) : null);
-	const entry = $derived(store.selectedRunEntries[0] ?? null);
+	const entry = $derived(store.selectedEntry);
 	const strength = $derived(store.filteredStrengthTrainings[0] ?? null);
+	const activities = $derived(store.selectedActivities);
 
-	type Tab = 'training' | 'strength';
+	type Tab = 'training' | 'strength' | 'activities';
+	const TAB_LABELS: Record<Tab, string> = {
+		training: 'Training',
+		strength: 'Strength',
+		activities: 'Activities'
+	};
+	/** The tabs the day has content for, in the dashboard's order. */
+	const tabs = $derived<Tab[]>([
+		...(training ? (['training'] as const) : []),
+		...(strength ? (['strength'] as const) : []),
+		...(activities.length > 0 ? (['activities'] as const) : [])
+	]);
 	/** The tab the runner picked, and for which day: a new day starts on its own default. */
 	let chosen = $state<{ day: string | null; tab: Tab } | null>(null);
-	// A day with only strength opens on it; otherwise training, as the
-	// dashboard does.
+	// A day opens on its session, as the dashboard does; failing that on its
+	// strength, then on whatever else was recorded. A rest day with nothing
+	// opens on the training summary, which says so.
 	const tab = $derived<Tab>(
-		chosen && chosen.day === store.selectedDateString
+		chosen && chosen.day === store.selectedDateString && tabs.includes(chosen.tab)
 			? chosen.tab
-			: training || entry || !strength
-				? 'training'
-				: 'strength'
+			: (tabs[0] ?? 'training')
 	);
 </script>
 
@@ -100,9 +112,9 @@
 		</p>
 	{:else if store.selectedDate}
 		<div class="overflow-hidden rounded-xl border border-border bg-card shadow-lg">
-			{#if (training || entry) && strength}
+			{#if tabs.length > 1}
 				<div class="flex border-b border-border">
-					{#each ['training', 'strength'] as const as option (option)}
+					{#each tabs as option (option)}
 						<button
 							type="button"
 							class="flex-1 px-4 py-2.5 text-sm font-medium transition-colors"
@@ -111,7 +123,7 @@
 							class:border-primary={tab === option}
 							class:text-muted-foreground={tab !== option}
 							onclick={() => (chosen = { day: store.selectedDateString, tab: option })}
-							>{option === 'training' ? 'Training' : 'Strength'}</button
+							>{TAB_LABELS[option]}</button
 						>
 					{/each}
 				</div>
@@ -123,6 +135,8 @@
 						strengthData={strength}
 						isLoading={false}
 					/>
+				{:else if tab === 'activities'}
+					<ActivityList {activities} isLoading={false} />
 				{:else}
 					<TrainingSummary
 						training={drawnTraining}
