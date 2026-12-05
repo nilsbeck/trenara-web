@@ -306,6 +306,9 @@ describe('getTrainingStatusForDate', () => {
 		const store2 = createCalendarStore(new Date('2025-01-10'));
 		store2.setSchedule(
 			makeSchedule({
+				// The session the run is paired with: without one the day reads
+				// 'unplanned' rather than 'completed'.
+				trainings: [{ id: 1, day_long: '2025-01-10', cross_type: null } as ScheduledTraining],
 				entries: [
 					{
 						id: 10,
@@ -653,20 +656,46 @@ describe('selectedEntry / selectedActivities', () => {
 		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'run')).toBe('missed');
 	});
 
-	it('marks a rest day with any recorded activity completed', () => {
+	// Failed on the previous commit, which drew this day green — as if a plan
+	// had been kept on a day that had none.
+	it('marks a rest day with a recorded activity unplanned, not completed', () => {
 		const store = select(
 			makeSchedule({ entries: [makeEntry('swimming', '2025-03-04T08:00:00.000Z')] })
 		);
 		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'run')).toBe(
-			'completed'
+			'unplanned'
 		);
 	});
 
-	it('does not mark a rest day completed for strength alone', () => {
+	it('keeps a missed session missed when an unplanned activity sits beside it', () => {
+		const store = select(
+			makeSchedule({
+				trainings: [makeTraining(1, '2025-03-04')],
+				entries: [makeEntry('swimming', '2025-03-04T08:00:00.000Z')]
+			})
+		);
+		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'run')).toBe('missed');
+	});
+
+	it('marks strength with no strength session planned unplanned, and leaves the run dot off', () => {
 		const store = select(
 			makeSchedule({ entries: [makeEntry('strength', '2025-03-04T08:00:00.000Z')] })
 		);
 		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'run')).toBe('none');
+		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'strength')).toBe(
+			'unplanned'
+		);
+	});
+
+	it('marks strength done when a strength session was planned that day', () => {
+		const store = select(
+			makeSchedule({
+				strength_trainings: [
+					{ id: 3, day: '2025-03-04' } as unknown as Schedule['strength_trainings'][number]
+				],
+				entries: [makeEntry('strength', '2025-03-04T08:00:00.000Z')]
+			})
+		);
 		expect(store.getTrainingStatusForDay({ year: 2025, month: 2, day: 4 }, 'strength')).toBe(
 			'completed'
 		);
@@ -713,6 +742,10 @@ describe('getTrainingStatusForDate — strength and missed', () => {
 		const store = createCalendarStore(new Date('2025-01-10'));
 		store.setSchedule(
 			makeSchedule({
+				// Planned that day, so the entry completes it rather than being unplanned.
+				strength_trainings: [
+					{ id: 1, day: '2025-01-10' } as unknown as Schedule['strength_trainings'][number]
+				],
 				entries: [
 					{
 						id: 20,

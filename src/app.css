@@ -26,12 +26,20 @@
 	--color-warning: hsl(38 92% 60%);
 	--radius: 0.5rem;
 
-	/* Calendar dot / state colors */
+	/* Calendar dot / state colors.
+	   Each dot is four pixels, so the hues are spaced around the wheel rather
+	   than picked on their own: blue planned, green planned and done, red
+	   planned and missed, violet done with nothing planned (an activity on a
+	   rest day — not green, which would claim a plan was kept). Pink is the
+	   selection behind them. Orange (around hsl(28 95% 58%)) is left free on
+	   purpose, for strength sessions once they get a colour of their own;
+	   anything near teal would sit between green and blue and be lost. */
 	--color-calendar-selected: hsl(330 81% 60%);
 	--color-calendar-today: hsl(220 17% 24%);
 	--color-dot-scheduled: hsl(210 100% 70%);
 	--color-dot-completed: hsl(142 71% 45%);
 	--color-dot-missed: hsl(0 84% 60%);
+	--color-dot-unplanned: hsl(265 85% 72%);
 }
 
 /*

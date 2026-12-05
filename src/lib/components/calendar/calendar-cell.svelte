@@ -62,6 +62,7 @@
 					class:bg-dot-scheduled={runStatus === 'scheduled'}
 					class:bg-dot-completed={runStatus === 'completed'}
 					class:bg-dot-missed={runStatus === 'missed'}
+					class:bg-dot-unplanned={runStatus === 'unplanned'}
 				></span>
 			{/if}
 			{#if strengthStatus !== 'none'}
@@ -70,6 +71,7 @@
 					class:bg-dot-scheduled={strengthStatus === 'scheduled'}
 					class:bg-dot-completed={strengthStatus === 'completed'}
 					class:bg-dot-missed={strengthStatus === 'missed'}
+					class:bg-dot-unplanned={strengthStatus === 'unplanned'}
 				></span>
 			{/if}
 		</div>

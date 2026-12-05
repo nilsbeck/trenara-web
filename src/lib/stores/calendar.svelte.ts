@@ -38,7 +38,12 @@ export type TrainingFilter = {
 	day: number;
 };
 
-export type TrainingStatus = 'none' | 'scheduled' | 'completed' | 'missed';
+/**
+ * `unplanned`: something was recorded on a day with no session of that kind
+ * planned — a ride on a rest day. Not `completed`, which would claim a plan
+ * was kept when there was none to keep.
+ */
+export type TrainingStatus = 'none' | 'scheduled' | 'completed' | 'missed' | 'unplanned';
 
 export enum Tab {
 	Training = 'training',
@@ -151,16 +156,22 @@ function emptySchedule(): Schedule {
 type StatusIndex = {
 	scheduledRuns: Set<string>;
 	completedRuns: Set<string>;
+	/** Days with no session planned and something other than strength recorded. */
+	unplannedRuns: Set<string>;
 	scheduledStrength: Set<string>;
 	completedStrength: Set<string>;
+	/** Days with a strength entry and no strength session planned. */
+	unplannedStrength: Set<string>;
 };
 
 /** Build O(1) lookup sets from a schedule. Called once per schedule change. */
 function buildStatusIndex(schedule: Schedule): StatusIndex {
 	const scheduledRuns = new Set<string>();
 	const completedRuns = new Set<string>();
+	const unplannedRuns = new Set<string>();
 	const scheduledStrength = new Set<string>();
 	const completedStrength = new Set<string>();
+	const unplannedStrength = new Set<string>();
 
 	// A row the API sent without a readable date is skipped. It cannot be drawn
 	// in any cell anyway, and reaching into it used to throw here — taking the
@@ -191,17 +202,30 @@ function buildStatusIndex(schedule: Schedule): StatusIndex {
 	// did — `matchDay` decides that, the same way the day's own card does, so a
 	// session swapped to a ride and ridden reads as done. It used to count any
 	// entry typed `run`, which left the ride's day marked missed. A day with no
-	// session is done when anything other than strength was recorded on it.
+	// session that still has something recorded on it is `unplanned`, not done:
+	// it has its own colour, so a rest day the runner trained on is not drawn
+	// as a plan kept. Strength follows the same rule against strength sessions.
 	for (const [day, entries] of entriesByDay) {
 		const planned = trainingsByDay.get(day);
 		const { byTraining, unmatched } = matchDay(planned ?? [], entries, scheduledStrength.has(day));
-		if (byTraining.size > 0 || (!planned && unmatched.some((e) => entryKind(e) !== 'strength'))) {
+		if (byTraining.size > 0) {
 			completedRuns.add(day);
+		} else if (!planned && unmatched.some((e) => entryKind(e) !== 'strength')) {
+			unplannedRuns.add(day);
 		}
-		if (entries.some((e) => entryKind(e) === 'strength')) completedStrength.add(day);
+		if (entries.some((e) => entryKind(e) === 'strength')) {
+			(scheduledStrength.has(day) ? completedStrength : unplannedStrength).add(day);
+		}
 	}
 
-	return { scheduledRuns, completedRuns, scheduledStrength, completedStrength };
+	return {
+		scheduledRuns,
+		completedRuns,
+		unplannedRuns,
+		scheduledStrength,
+		completedStrength,
+		unplannedStrength
+	};
 }
 
 // ── Entry date cache ────────────────────────────────────────
@@ -554,11 +578,13 @@ export function createCalendarStore(initialDate: Date, options: CalendarStoreOpt
 		if (type === 'strength') {
 			if (index.completedStrength.has(calendarDate)) return 'completed';
 			if (index.scheduledStrength.has(calendarDate)) return isPast ? 'missed' : 'scheduled';
+			if (index.unplannedStrength.has(calendarDate)) return 'unplanned';
 			return 'none';
 		}
 
 		if (index.completedRuns.has(calendarDate)) return 'completed';
 		if (index.scheduledRuns.has(calendarDate)) return isPast ? 'missed' : 'scheduled';
+		if (index.unplannedRuns.has(calendarDate)) return 'unplanned';
 		return 'none';
 	}
 
