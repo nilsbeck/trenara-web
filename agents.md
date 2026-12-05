@@ -39,7 +39,7 @@ it (§7).
 | A `+server.ts`, load, util, schema or store without its test  | `scripts/check-tests.ts` (`bun run check:tests`) | §6  |
 | `<!-- svelte-ignore a11y_… -->`                               | a role, a name and keys                          | §4  |
 | `fetch(…)` in a `.svelte` file                                | a view-model in `#lib/stores`                    | §4  |
-| A `.svelte` file over 450 lines, or over its pin              | move logic into a view-model                     | §4  |
+| A `.svelte` file over 450 lines                               | move logic into a view-model                     | §4  |
 
 ## 3. Security Protocol (Strict)
 
@@ -218,17 +218,18 @@ A component draws; a view-model knows. The split is Model–View–ViewModel, an
 the codebase already has one half of it — the model is `#lib/server/trenara/*`
 and the DAOs, reached through `/api/v1` — and the right shape for the other half
 in `SessionDetailStore` and `createCalendarStore`. For a long time it did not
-have the rule, and it showed: three components (`goal-card`,
-`training-details`, `prediction-chart`) grew to between seven hundred and a
-thousand lines, most of it logic rather than markup, and six components and
-two pages called `fetch` themselves — logic that could only be tested by
-mounting it. Every request now lives in a view-model, each tested directly
-(`RatingStore`, `GoalShareStore`, `MoveTrainingStore`, `NutritionStore`,
-`NewsFeedStore`, `DashboardCardsStore`, `ChatStore`, and the delete on
-`SessionDetailStore`), and two lint rules hold the line: a `.svelte` file may
-not call `fetch`, and may not pass 450 lines — the four already past it are
-pinned at their current length in `eslint.config.mjs`, so they can shrink and
-cannot grow.
+have the rule, and it showed: four components (`goal-card`,
+`training-details`, `prediction-chart`, `session-setup-sheet`) grew to between
+seven hundred and eleven hundred lines, most of it logic rather than markup,
+and six components and two pages called `fetch` themselves — logic that could
+only be tested by mounting it. Every request now lives in a view-model, each
+tested directly (`RatingStore`, `GoalShareStore`, `MoveTrainingStore`,
+`NutritionStore`, `NewsFeedStore`, `DashboardCardsStore`, `ChatStore`, and the
+delete on `SessionDetailStore`), and so does the logic of those four
+(`createGoalCardModel`, `createSessionCardModel`, `createPredictionChartModel`,
+`createSetupSheetModel` with `TerrainDraft`). Two lint rules hold the line: a
+`.svelte` file may not call `fetch`, and may not pass 450 lines, with no
+exceptions.
 
 - **Model** — the server: Trenara wrappers and DAOs. The browser reaches it
   only through `fetch('/api/v1/…')`.
@@ -245,7 +246,7 @@ cannot grow.
 
 When a component owns more than one `$effect`, or passes roughly three hundred
 lines, the next change to it moves its logic into a view-model rather than
-adding to the pile; a pinned file that would grow past its pin has to. Refactor on the way through, in its own commit
+adding to the pile; a view that would pass 450 has to. Refactor on the way through, in its own commit
 (§9) — not as a rewrite nobody asked for.
 
 Within either half:
