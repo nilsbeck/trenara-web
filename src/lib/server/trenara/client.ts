@@ -6,7 +6,18 @@ import {
 	type RateLimitDiagnostic
 } from '#lib/server/trenara/rate-limit.js';
 
-const BASE_URL = 'https://backend-prod.trenara.com';
+/**
+ * Trenara, and in an end-to-end build only, the fake that stands in for it.
+ *
+ * `MODE` is replaced at build time, so a production build (`--mode
+ * production`) carries the real host and nothing else: there is no variable
+ * to set and no way to point a deployed app anywhere but Trenara (pentest
+ * INFO-01 stays closed). `bun run test:e2e` builds with `--mode e2e`, which
+ * points it at `e2e/fake-trenara.ts`, serving the captures in
+ * `docs/backend-api.md`.
+ */
+const BASE_URL =
+	import.meta.env.MODE === 'e2e' ? 'http://127.0.0.1:4010' : 'https://backend-prod.trenara.com';
 
 /**
  * How long one attempt waits for Trenara before giving up.

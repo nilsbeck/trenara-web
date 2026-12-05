@@ -330,7 +330,8 @@ draws only two of them lies during the third.
   one week holding every matching case.
 - **Coverage:** thresholds live in `vitest.config.ts` and CI runs `test:coverage`, so they are a gate rather than a wish. They sit just under where the suite actually stands; raise them as coverage rises rather than lowering them to fit a change. Coverage counts **every** file under `src/` (`coverage.include`), loaded by a test or not — without it v8 reports only the files some test imported, so an untested module was absent rather than 0% and the totals described the tested part of the app.
 - **A test beside every endpoint, load and module** — `server.test.ts` beside a `+server.ts`, any `*.test.ts` beside a `+page`/`+layout` load, and `<name>.test.ts` beside a module in `#lib/utils`, `#lib/schemas`, `#lib/stores` and `#lib/server/*`. `bun run check:tests` fails on the file that has none. An exemption goes into `EXEMPT` in `scripts/check-tests.ts` with its reason. `src/test-utils/endpoint.ts` gives an endpoint test its event and `refusal()`.
-- **CI** (`.github/workflows/check.yml`) runs type-check, lint, coverage, the visual render tests, a production build and the bundle budget, on pushes and pull requests. A change that passes locally and not there is a change that is not finished.
+- **End-to-end:** `e2e/*.e2e.ts` (`bun run test:e2e`) drives the app as it ships — built with `--mode e2e`, served by `vite preview`, in Chromium — against `e2e/fake-trenara.ts`, which serves the captures in `docs/backend-api.md` and the mock week moved onto the current week. It covers signing in, the dashboard rendering and then responding to a tap (hydration), rating, logout and the offline page; every test fails on a page error, a 5xx, or a report to `/api/v1/client-error`. The only difference from production is the Trenara host, chosen at build time by `import.meta.env.MODE` in `client.ts` — no runtime variable, so a deployed build cannot be pointed elsewhere. A flow a runner depends on — especially one that broke once on a preview — gets a test here. A new upstream read on the dashboard needs a route in the fake, which answers anything it does not know with Trenara's own 404.
+- **CI** (`.github/workflows/check.yml`) runs type-check, lint, the test-presence check, coverage, the visual render tests, a production build, the bundle budget and the end-to-end suite, on pushes and pull requests. A change that passes locally and not there is a change that is not finished.
 - **Trying a branch:** the maintainer tests branches as **Vercel preview deployments**, not with a local dev server. Anything meant to be seen or exercised by hand must therefore work in a production build: no `dev`-only code paths, no env-var flags to set, and diagnostics on screen rather than in a terminal.
 
 ## 7. Invariants — the things that were wrong once
@@ -564,7 +565,8 @@ the reason — that is what distinguishes a decision from a regression.
   by any test and so were not in the total at all. A rule that a file must
   have a test is a check (`check:tests`), not a sentence in §9.
 - **CI runs what a contributor runs.** Type-check, lint, the test-presence check, coverage, the
-  visual render tests, a production build and its bundle budget. Anything CI
+  visual render tests, a production build and its bundle budget, and the
+  end-to-end suite. Anything CI
   does not run will drift.
 - **An invariant that grep can see is a lint rule, not a sentence.** The
   table in §2 lists the ones that are. When a new rule in this file can be
@@ -816,7 +818,7 @@ the rule; they do not restate it.
 
 **Any change**
 
-- [ ] `bun run check && bun run lint && bun run check:tests && bun run test:coverage && bun run test:visual && bun run build && bun run check:bundle`
+- [ ] `bun run check && bun run lint && bun run check:tests && bun run test:coverage && bun run test:visual && bun run build && bun run check:bundle && bun run test:e2e`
 - [ ] a changed invariant updates §3 or §7, and a lint rule if grep can see it (§7)
 - [ ] anything the maintainer has to do by hand is in the block at the end of the reply (§1)
 

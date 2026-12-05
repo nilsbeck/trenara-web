@@ -20,7 +20,8 @@
 		"test:coverage": "vitest run --coverage",
 		"test:coverage:open": "vitest run --coverage && open coverage/index.html",
 		"test:visual": "vitest run --config vitest.visual.config.ts",
-		"test:visual:update": "vitest run --config vitest.visual.config.ts --update"
+		"test:visual:update": "vitest run --config vitest.visual.config.ts --update",
+		"test:e2e": "BASIC_BEARER_TOKEN=e2e SUPABASE_URL=http://127.0.0.1:4010 SUPABASE_SERVICE_ROLE_KEY=e2e vite build --mode e2e && vitest run --config vitest.e2e.config.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

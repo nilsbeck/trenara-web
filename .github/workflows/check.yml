@@ -162,3 +162,11 @@ jobs:
       # outgrows its gzipped budget.
       - name: Bundle budget
         run: bun run check:bundle
+
+      # The production build in Chromium, against a fake Trenara serving the
+      # captures in docs/backend-api.md: sign in, the dashboard hydrating, a
+      # rating, logout, and the offline page. Every one of those has broken in
+      # a way only a preview deployment showed. Rebuilds with --mode e2e, so it
+      # runs after the bundle budget has read the production build.
+      - name: End-to-end smoke
+        run: bun run test:e2e
