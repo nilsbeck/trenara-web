@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { Goal, UserStats } from '#lib/server/trenara/types.js';
-	import type { ChartDataPoint } from '#lib/components/charts/prediction-chart.svelte';
+	import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
 	import GoalCard from '#lib/components/goal/goal-card.svelte';
 	import PredictionsCard from '#lib/components/predictions/predictions-card.svelte';
 	import { isRenderableStats } from '#lib/utils/user-stats.js';

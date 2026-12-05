@@ -1,6 +1,6 @@
 import type { PredictionRecord } from '#lib/server/db/prediction-history.js';
 import type { UserStats } from '#lib/server/trenara/types.js';
-import type { ChartDataPoint } from '#lib/components/charts/prediction-chart.svelte';
+import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
 import { timeStringToSeconds, paceStringToSeconds } from '#lib/utils/format.js';
 
 /**

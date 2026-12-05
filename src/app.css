@@ -8,11 +8,14 @@
 	--color-background: hsl(220 18% 12%);
 	--color-foreground: hsl(220 14% 90%);
 	--color-primary: hsl(330 81% 60%);
-	/* Charcoal on pink, not white: white on this pink is 3.6:1, under WCAG's
-	   4.5 for body text, and axe (`e2e/accessibility.e2e.ts`) refuses it. The
-	   pink stays as it is because it is also a text colour on the dark
-	   background, where a darker pink would fail instead. */
-	--color-primary-foreground: hsl(220 18% 12%);
+	/* Near-white on pink, held by a thin deep-pink outline (the rule for
+	   `.text-primary-foreground` below). White alone on this pink is 3.6:1,
+	   under WCAG's 4.5 for body text; charcoal passed but read as a smudge on
+	   the brand colour, and a deeper pink behind white lost the brand colour
+	   instead. The outline is what lets the letters' edges meet 4.5 — axe
+	   (`e2e/accessibility.e2e.ts`) measures text against a shadow like it. */
+	--color-primary-foreground: hsl(330 100% 99%);
+	--color-primary-outline: hsl(330 85% 30%);
 	--color-secondary: hsl(220 17% 20%);
 	--color-secondary-foreground: hsl(220 14% 90%);
 	--color-destructive: hsl(0 72% 51%);
@@ -131,4 +134,18 @@ body {
 	select {
 		font-size: 16px;
 	}
+}
+
+/*
+ * Every text drawn in `primary-foreground` sits on the pink, so it carries the
+ * outline that makes it readable there (see the token above). Added beside
+ * the colour utility rather than as a class of its own, so no site can take
+ * the colour and forget the outline. Icons are SVG strokes, which a text
+ * shadow does not reach; they need 3:1, and white on the pink is 3.6.
+ */
+.text-primary-foreground {
+	text-shadow:
+		0 0 1px var(--color-primary-outline),
+		0 0 1px var(--color-primary-outline),
+		0 0 1px var(--color-primary-outline);
 }

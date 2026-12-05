@@ -1,8 +1,7 @@
 <script lang="ts">
 	import type { PageServerData } from './$types';
-	import PredictionChart, {
-		type ChartDataPoint
-	} from '#lib/components/charts/prediction-chart.svelte';
+	import PredictionChart from '#lib/components/charts/prediction-chart.svelte';
+	import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
 	import EnduranceChart, {
 		type EnduranceDataPoint
 	} from '#lib/components/charts/endurance-chart.svelte';

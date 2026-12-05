@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { load as rawLoad } from './+page.server';
-import type { ChartDataPoint } from '#lib/components/charts/prediction-chart.svelte';
+import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
 
 /** `PageServerLoad` admits `void`; this load never returns it. */
 async function load(...args: Parameters<typeof rawLoad>) {
