@@ -21,9 +21,12 @@
 	--color-card-foreground: hsl(220 14% 90%);
 	--color-popover: hsl(220 18% 17%);
 	--color-popover-foreground: hsl(220 14% 90%);
-	/* Shown data that is not live: the offline page's banner. Amber, so it reads
-	   as "take note" rather than as an error (destructive) or as the brand. */
-	--color-warning: hsl(38 92% 60%);
+	/* Shown data that is not live: the offline page's banner, a solid bar with
+	   white text. A deep orange, so it reads as "take note" rather than as an
+	   error (destructive) or as the brand — and dark enough that white on it
+	   clears 4.5:1 (about 5.2:1), which the earlier light amber could not. */
+	--color-warning: hsl(17 88% 40%);
+	--color-warning-foreground: hsl(0 0% 100%);
 	--radius: 0.5rem;
 
 	/* Calendar dot / state colors.
