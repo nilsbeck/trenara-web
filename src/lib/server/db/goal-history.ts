@@ -1,5 +1,6 @@
 import { supabase } from './client';
 import { storageFailed } from './errors';
+import type { Database } from './schema';
 
 export interface GoalHistoryRecord {
 	id: number;
@@ -13,8 +14,22 @@ export interface GoalHistoryRecord {
 	start_date: string;
 	end_date: string;
 	archived_at: string;
+	/** What was actually run on race day; null until the activity has synced. */
+	result_time: string | null;
+	result_pace: string | null;
+	result_distance: string | null;
 }
 
+/**
+ * What one archive write says about the goal.
+ *
+ * The optional fields are left out of the write when `undefined`, so the row
+ * keeps whatever it already holds: an upsert only sets the columns it is
+ * given. That is what lets the race result be written once and then not be
+ * wiped by the next visit, and the last prediction before the race be kept
+ * once Trenara has started predicting from the race itself. `null` is a
+ * value and is written.
+ */
 interface ArchiveGoalData {
 	goal_name: string;
 	distance: string;
@@ -24,6 +39,14 @@ interface ArchiveGoalData {
 	final_predicted_pace?: string | null;
 	start_date: string;
 	end_date: string;
+	result_time?: string;
+	result_pace?: string | null;
+	result_distance?: string | null;
+}
+
+/** `{ [key]: value }`, or nothing at all when the value was not given. */
+function given<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
+	return value === undefined ? {} : ({ [key]: value } as { [P in K]: V });
 }
 
 export class GoalHistoryDAO {
@@ -62,22 +85,24 @@ export class GoalHistoryDAO {
 		userId: number,
 		goalData: ArchiveGoalData
 	): Promise<{ stored: boolean; record?: GoalHistoryRecord }> {
+		const row: Database['public']['Tables']['goal_history']['Insert'] = {
+			user_id: userId,
+			goal_name: goalData.goal_name,
+			distance: goalData.distance,
+			goal_time: goalData.goal_time,
+			goal_pace: goalData.goal_pace,
+			start_date: goalData.start_date,
+			end_date: goalData.end_date,
+			...given('final_predicted_time', goalData.final_predicted_time),
+			...given('final_predicted_pace', goalData.final_predicted_pace),
+			...given('result_time', goalData.result_time),
+			...given('result_pace', goalData.result_pace),
+			...given('result_distance', goalData.result_distance)
+		};
+
 		const { data, error } = await supabase
 			.from('goal_history')
-			.upsert(
-				{
-					user_id: userId,
-					goal_name: goalData.goal_name,
-					distance: goalData.distance,
-					goal_time: goalData.goal_time,
-					goal_pace: goalData.goal_pace,
-					final_predicted_time: goalData.final_predicted_time ?? null,
-					final_predicted_pace: goalData.final_predicted_pace ?? null,
-					start_date: goalData.start_date,
-					end_date: goalData.end_date
-				},
-				{ onConflict: 'user_id,goal_name,end_date' }
-			)
+			.upsert(row, { onConflict: 'user_id,goal_name,end_date' })
 			.select()
 			.single();
 

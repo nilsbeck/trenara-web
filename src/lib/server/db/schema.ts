@@ -70,7 +70,10 @@ export const TABLES = {
 		final_predicted_pace: optional('string'),
 		start_date: col('string'),
 		end_date: col('string'),
-		archived_at: stamped()
+		archived_at: stamped(),
+		result_time: optional('string'),
+		result_pace: optional('string'),
+		result_distance: optional('string')
 	},
 	news_read_state: {
 		user_id: col('number'),

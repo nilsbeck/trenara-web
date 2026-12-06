@@ -128,7 +128,8 @@ shown.
 - **A second chart pricing your endurance**: what a long race costs you against your current 10K,
   in multiples of it rather than an abstract exponent, so a marathon block that builds endurance
   without moving your 10K still shows up as progress.
-- **A goal archive** of everything you have trained for: period, target, final prediction, status.
+- **A goal archive** of everything you have trained for: period, target, final prediction, the
+  race result once your watch has synced it, status.
   (This one may still be buggy.)
 - **Share your goal progress with friends and family with a simple link.** Create one from the goal
   page and anyone who has it can see your goal card — the target, your progress, the prediction

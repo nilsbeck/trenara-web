@@ -13,6 +13,9 @@ const row = (overrides: Record<string, unknown> = {}) => ({
 	final_predicted_pace: '4:56',
 	start_date: '2026-01-05',
 	end_date: '2026-09-27',
+	result_time: null,
+	result_pace: null,
+	result_distance: null,
 	...overrides
 });
 
@@ -40,6 +43,7 @@ describe('/goal/history', () => {
 			'42.195 km',
 			'3:30:00 4:58',
 			'3:28:10 4:56',
+			'— No result recorded',
 			'Jan 5, 2026 Sep 27, 2026',
 			'38 weeks',
 			'In progress'
@@ -68,5 +72,24 @@ describe('/goal/history', () => {
 		vi.setSystemTime(new Date(2026, 8, 28, 0, 30));
 		mount([row()]);
 		expect(screen.getByText('Completed')).toBeInTheDocument();
+	});
+
+	it('shows the race result beside the prediction it was run against', () => {
+		mount([row({ result_time: '3:27:44', result_pace: '04:54', result_distance: '42.38km' })]);
+		const cells = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
+		expect(cells[4].textContent?.replace(/\s+/g, ' ').trim()).toBe('3:27:44 04:54 · 42.38km');
+	});
+
+	/**
+	 * Failed before the result was read: on the afternoon of race day, with
+	 * the run synced and the dashboard saying "Goal Completed", this page still
+	 * said the goal was in progress and would until midnight.
+	 */
+	it('calls a goal with a result completed on race day itself', () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date(2026, 8, 27, 15, 0));
+		mount([row({ result_time: '3:27:44', result_pace: '04:54' })]);
+		expect(screen.getByText('Completed')).toBeInTheDocument();
+		expect(screen.queryByText('In progress')).toBeNull();
 	});
 });
