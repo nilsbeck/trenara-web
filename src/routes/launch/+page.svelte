@@ -121,7 +121,7 @@
 				>
 					<div class="mb-4 flex items-center justify-between">
 						<div class="flex items-center gap-2 py-1.5" role="status">
-							<Loader2 class="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+							<Loader2 class="h-4 w-4 animate-spin text-primary-text" aria-hidden="true" />
 							<span class="text-sm font-medium text-muted-foreground">Loading your plan…</span>
 						</div>
 						<div class="flex items-center gap-1" aria-hidden="true">

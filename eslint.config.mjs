@@ -62,6 +62,11 @@ const bannedSyntax = [
 	}
 ];
 
+/** `text-primary` as a class, bare or behind variants; not `-text`, `-foreground` or an opacity. */
+const BARE_PRIMARY_TEXT = '/(^|\\s|:)text-primary(\\s|$)/';
+const PRIMARY_TEXT_MESSAGE =
+	'Pink text is text-primary-text: the primary is a fill colour and only 4.1:1 as text on a card — agents.md §4, Accessibility.';
+
 /** Everything above except the rules a given file is the sanctioned home of. */
 function bannedSyntaxExcept(...allowed) {
 	return [
@@ -205,6 +210,16 @@ export default tseslint.config(
 					selector: "CallExpression[callee.name='fetch']",
 					message:
 						'A view does not fetch: put the request in a #lib/stores view-model and test it there — agents.md §4, View and view-model.'
+				},
+				// The primary is a fill colour, 4.1:1 as text on a card. Pink text
+				// is the lifted `primary-text` (src/app.css).
+				...['SvelteLiteral', 'Literal'].map((node) => ({
+					selector: `${node}[value=${BARE_PRIMARY_TEXT}]`,
+					message: PRIMARY_TEXT_MESSAGE
+				})),
+				{
+					selector: "SvelteDirective[kind='Class'][key.name.name=/^text-primary$/]",
+					message: PRIMARY_TEXT_MESSAGE
 				}
 			]
 		}

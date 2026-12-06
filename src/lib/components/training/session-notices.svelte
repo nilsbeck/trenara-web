@@ -23,7 +23,7 @@
 		<button
 			type="button"
 			onclick={() => detailStore.undo()}
-			class="shrink-0 rounded-full border border-border px-2.5 py-0.5 font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+			class="shrink-0 rounded-full border border-border px-2.5 py-0.5 font-medium text-foreground transition-colors hover:border-primary hover:text-primary-text"
 		>
 			Undo
 		</button>

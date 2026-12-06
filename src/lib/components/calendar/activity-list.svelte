@@ -62,7 +62,7 @@
 						class="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden"
 					>
 						<span
-							class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"
+							class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary-text"
 							aria-hidden="true"
 						>
 							{#if kind === 'run'}
@@ -96,7 +96,10 @@
 					<div class="flex flex-col gap-3 border-t border-border px-3 py-3">
 						{#if activity.notification?.content}
 							<div class="flex gap-2">
-								<MessageCircle class="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+								<MessageCircle
+									class="mt-0.5 h-4 w-4 shrink-0 text-primary-text"
+									aria-hidden="true"
+								/>
 								<p class="text-sm leading-relaxed text-foreground">
 									{activity.notification.content}
 								</p>

@@ -126,7 +126,7 @@
 	 * describing. The word and the colour carry the good or bad news instead.
 	 */
 	const TREND_LOOK = {
-		improving: { label: 'Improving', icon: TrendingDown, tone: 'text-primary' },
+		improving: { label: 'Improving', icon: TrendingDown, tone: 'text-primary-text' },
 		maintaining: { label: 'Maintaining', icon: Minus, tone: 'text-muted-foreground' },
 		detraining: { label: 'Detraining', icon: TrendingUp, tone: 'text-destructive' }
 	} as const;
@@ -142,7 +142,7 @@
 	<div class="relative">
 		{#if card.isPast}
 			<div class="mb-4 flex items-center gap-3">
-				<Trophy class="h-6 w-6 shrink-0 text-primary" />
+				<Trophy class="h-6 w-6 shrink-0 text-primary-text" />
 				<h2 class="min-w-0 flex-1 text-xl font-semibold text-card-foreground">Goal Completed</h2>
 				<!-- Above the fold toggle's `-inset-2` overlay below, which otherwise
 				     sits on top of everything in this row and swallows the click. -->
@@ -155,7 +155,7 @@
 			</p>
 		{:else}
 			<div class="mb-4 flex items-center gap-3">
-				<Target class="h-6 w-6 shrink-0 text-primary" />
+				<Target class="h-6 w-6 shrink-0 text-primary-text" />
 				<h2 class="min-w-0 flex-1 truncate text-xl font-semibold text-card-foreground">
 					{goal.name}
 				</h2>
@@ -266,7 +266,7 @@
 											<td class="px-4 py-2 font-medium text-muted-foreground">
 												{card.gap.ahead ? 'Ahead by' : 'To find'}
 											</td>
-											<td class="px-4 py-2 tabular-nums" class:text-primary={card.gap.ahead}>
+											<td class="px-4 py-2 tabular-nums" class:text-primary-text={card.gap.ahead}>
 												{formatSignedDuration(card.gap.time)}
 											</td>
 											<td class="px-4 py-2 tabular-nums text-muted-foreground">
@@ -286,7 +286,10 @@
 											<td class="px-4 py-2 font-medium text-card-foreground"
 												>Projected on race day</td
 											>
-											<td class="px-4 py-2 font-medium tabular-nums" class:text-primary={onGoal}>
+											<td
+												class="px-4 py-2 font-medium tabular-nums"
+												class:text-primary-text={onGoal}
+											>
 												{secondsToTimeString(
 													Math.round(card.projectedSeconds ?? card.raceForecast.endSeconds)
 												)}

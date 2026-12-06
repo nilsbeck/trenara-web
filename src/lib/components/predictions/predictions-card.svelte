@@ -99,7 +99,7 @@
 
 <div class="rounded-lg border border-border bg-card shadow-sm p-6">
 	<div class="flex items-center gap-3 mb-4">
-		<Timer class="h-6 w-6 text-primary" />
+		<Timer class="h-6 w-6 text-primary-text" />
 		<h2 class="text-xl font-semibold text-card-foreground">Race Predictions</h2>
 	</div>
 
@@ -170,7 +170,7 @@
 							class="absolute -translate-x-1/2 text-xs transition-colors {Math.abs(
 								distanceKm - tick.km
 							) < 0.05
-								? 'font-semibold text-primary'
+								? 'font-semibold text-primary-text'
 								: 'text-muted-foreground hover:text-card-foreground'}"
 							style="left: {trackPosition(tick.km)}%"
 							onclick={() => (rawKm = tick.km)}

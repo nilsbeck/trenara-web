@@ -12,7 +12,7 @@
 	step in it — not everyone runs out and back.
 -->
 <div class="flex flex-col gap-0.5 py-1 text-xs" data-testid="turnaround-marker">
-	<div class="flex items-center gap-2 text-primary">
+	<div class="flex items-center gap-2 text-primary-text">
 		<span class="h-0 flex-1 border-t border-dashed border-primary/50"></span>
 		<Undo2 class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 		<span class="shrink-0 font-medium">{text.headline}</span>

@@ -110,7 +110,7 @@
 		>
 			<ArrowLeft class="h-5 w-5" />
 		</a>
-		<History class="h-6 w-6 text-primary" />
+		<History class="h-6 w-6 text-primary-text" />
 		<h1 class="text-2xl font-semibold text-foreground">Prediction History</h1>
 		<span class="ml-auto text-sm text-muted-foreground">
 			{points.length} record{points.length !== 1 ? 's' : ''}

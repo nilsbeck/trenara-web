@@ -62,7 +62,7 @@
 			<button
 				type="button"
 				onclick={onRetry}
-				class="rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+				class="rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary-text"
 			>
 				Try again
 			</button>
@@ -77,7 +77,7 @@
 		<!-- Title -->
 		<div>
 			<div class="flex items-center gap-2">
-				<UtensilsCrossed class="h-4 w-4 text-primary" />
+				<UtensilsCrossed class="h-4 w-4 text-primary-text" />
 				<h3 class="text-base font-semibold text-foreground">{nutritionData.title}</h3>
 			</div>
 			<p class="mt-0.5 text-xs text-muted-foreground">{nutritionDate ?? selectedDate}</p>
@@ -248,7 +248,7 @@
 			<div
 				class="flex items-start gap-2 rounded-lg border-l-2 border-primary bg-primary/5 px-3 py-2"
 			>
-				<Lightbulb class="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+				<Lightbulb class="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-text" />
 				<p class="text-sm leading-relaxed text-foreground">{nutritionData.advice}</p>
 			</div>
 		{/if}

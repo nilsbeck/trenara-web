@@ -21,7 +21,7 @@
 >
 	<h4
 		id="intelligence-heading"
-		class="mb-1.5 flex items-center gap-2 text-sm font-semibold text-primary"
+		class="mb-1.5 flex items-center gap-2 text-sm font-semibold text-primary-text"
 	>
 		<Sparkles class="h-4 w-4" aria-hidden="true" />
 		Trenara Intelligence

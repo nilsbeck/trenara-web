@@ -45,7 +45,7 @@
 	<span
 		class="inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors {hasCooldown
 			? 'border-border text-muted-foreground'
-			: 'border-primary/50 text-primary'}"
+			: 'border-primary/50 text-primary-text'}"
 	>
 		{#if pending}
 			<Loader2 class="h-3 w-3 animate-spin" />

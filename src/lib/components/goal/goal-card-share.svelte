@@ -121,7 +121,7 @@
 						class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
 					>
 						{#if copied}
-							<Check class="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+							<Check class="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
 							<span class="sr-only">Copied</span>
 						{:else}
 							<Copy class="h-3.5 w-3.5" aria-hidden="true" />

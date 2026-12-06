@@ -221,7 +221,7 @@
 								</span>
 								{#if shoe.id === sheet.recommendedShoeId}
 									<span
-										class="rounded bg-primary/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-primary"
+										class="rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-primary-text"
 									>
 										Recommended
 									</span>
@@ -242,7 +242,7 @@
 						{#if store.pending === 'shoe'}
 							<Loader2 class="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
 						{:else if training.suggested_shoe?.id === shoe.id}
-							<Check class="h-4 w-4 shrink-0 text-primary" />
+							<Check class="h-4 w-4 shrink-0 text-primary-text" />
 						{/if}
 					</button>
 				{/each}

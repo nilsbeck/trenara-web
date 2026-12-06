@@ -88,7 +88,7 @@
 							href={item.video_url}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+							class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary-text hover:underline"
 						>
 							<ExternalLink class="h-4 w-4" />
 							Open link

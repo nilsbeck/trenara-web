@@ -80,7 +80,7 @@
 						{sessionSummary(training)}
 					</p>
 					{#if plannedTime}
-						<p class="mt-0.5 text-xs text-primary" data-testid="race-target-note">
+						<p class="mt-0.5 text-xs text-primary-text" data-testid="race-target-note">
 							Your race time goal · Trenara planned {plannedTime}
 						</p>
 					{/if}
@@ -93,7 +93,7 @@
 
 		{#if training?.description}
 			<div class="flex gap-2">
-				<MessageCircle class="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+				<MessageCircle class="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
 				<div class="rounded-xl rounded-tl-none bg-muted px-3 py-2">
 					<p class="text-sm leading-relaxed text-foreground">{training.description}</p>
 				</div>
@@ -102,7 +102,7 @@
 
 		{#if entry?.notification?.content}
 			<div class="flex gap-2">
-				<MessageCircle class="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+				<MessageCircle class="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
 				<div class="rounded-xl rounded-tl-none bg-muted px-3 py-2">
 					<p class="text-sm leading-relaxed text-foreground">{entry.notification.content}</p>
 				</div>

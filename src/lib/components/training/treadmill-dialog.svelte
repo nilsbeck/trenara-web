@@ -141,7 +141,9 @@
 
 		{#if step.speedLabel}
 			<p
-				class="font-bold leading-none tabular-nums text-primary {active ? 'text-5xl' : 'text-2xl'}"
+				class="font-bold leading-none tabular-nums text-primary-text {active
+					? 'text-5xl'
+					: 'text-2xl'}"
 			>
 				{step.speedLabel}
 			</p>
