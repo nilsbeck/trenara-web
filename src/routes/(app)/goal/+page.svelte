@@ -28,13 +28,19 @@
 		stacked cards visibly out of step.
 	-->
 	<div class="flex flex-col space-y-6">
-		{#await Promise.all([data.goal, data.userStats, data.history, data.share])}
+		{#await Promise.all([data.goal, data.userStats, data.history, data.share, data.raceResult])}
 			<div class="flex items-center justify-center py-12">
 				<Loader2 class="h-6 w-6 animate-spin text-muted-foreground" />
 			</div>
-		{:then [goal, userStats, history, share]}
+		{:then [goal, userStats, history, share, raceResult]}
 			{#if goal && isRenderableStats(userStats)}
-				<GoalCard {goal} {userStats} history={history.records} historyError={history.error}>
+				<GoalCard
+					{goal}
+					{userStats}
+					history={history.records}
+					historyError={history.error}
+					{raceResult}
+				>
 					{#snippet headerExtra()}
 						<GoalCardShare {share} goalName={goal.name} />
 					{/snippet}

@@ -232,4 +232,42 @@ describe('dashboard load', () => {
 		expect(data.history.error).toBeTruthy();
 		expect(data.schedule).toBeTruthy();
 	});
+
+	it('reads the race result off the month it already holds', async () => {
+		mockGetGoal.mockResolvedValue({ ...goal, end_date: '2026-12-06' });
+		mockGetSchedule.mockResolvedValue({
+			...week,
+			trainings: [
+				{
+					id: 77,
+					day_long: '2026-12-06',
+					cross_type: null,
+					can_change_pacing_plan: true,
+					training: { total_time_in_sec: 12600 }
+				}
+			],
+			entries: [
+				{
+					id: 900,
+					type: 'run',
+					cross_type: null,
+					start_time: '2026-12-06T09:00:00+01:00',
+					time: '3:27:44',
+					pace: '04:54 min/km',
+					distance: '42.38km'
+				}
+			]
+		});
+		const data = await load(makeEvent());
+		expect(data.raceResult).toEqual({
+			time: '3:27:44',
+			pace: '04:54 min/km',
+			distance: '42.38km'
+		});
+	});
+
+	it('has no race result without a goal', async () => {
+		mockGetGoal.mockRejectedValue(new Error('No result found'));
+		expect((await load(makeEvent())).raceResult).toBeNull();
+	});
 });

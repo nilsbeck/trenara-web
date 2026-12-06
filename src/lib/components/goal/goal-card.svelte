@@ -12,6 +12,7 @@
 	import PredictionStats from './prediction-stats.svelte';
 	import GoalCardGraph from './goal-card-graph.svelte';
 	import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
+	import type { RaceResult } from '#lib/utils/race-result.js';
 	import {
 		createGoalCardModel,
 		type GoalCardGoal,
@@ -30,6 +31,7 @@
 		history,
 		historyError = null,
 		views = ['prediction', 'week', 'goal'],
+		raceResult = null,
 		collapsible = false,
 		expanded = true,
 		ontoggle,
@@ -61,6 +63,12 @@
 		 * collapses to its title and the arrows are not rendered.
 		 */
 		views?: GraphView[];
+		/**
+		 * What was run on race day, from the plan. The dashboard and `/goal`
+		 * pass it; the shared and offline pages have no plan to read it from,
+		 * and their card finishes the goal when race day ends instead.
+		 */
+		raceResult?: RaceResult | null;
 		/**
 		 * Whether this card folds down to its head on a phone.
 		 *
@@ -115,7 +123,14 @@
 	const clip = $derived(collapsible ? 'overflow-hidden lg:overflow-visible' : '');
 
 	// Everything the card knows, read through its props (`#lib/stores/goal-card`).
-	const card = createGoalCardModel(() => ({ goal, userStats, history, historyError, views }));
+	const card = createGoalCardModel(() => ({
+		goal,
+		userStats,
+		history,
+		historyError,
+		views,
+		raceResult
+	}));
 
 	/**
 	 * The arrow follows the curve, not the mood.
@@ -151,7 +166,11 @@
 			</div>
 			<p class="text-muted-foreground">
 				You completed <span class="font-medium text-card-foreground">{goal.name}</span>
-				({goal.distance}) on {card.formattedEndDate}.
+				({goal.distance})
+				{#if card.raceResult}
+					in <span class="font-medium text-card-foreground">{card.raceResult.time}</span>
+				{/if}
+				on {card.formattedEndDate}.
 			</p>
 		{:else}
 			<div class="mb-4 flex items-center gap-3">

@@ -42,7 +42,13 @@
 
 <DashboardColumns>
 	{#snippet cards()}
-		<DashboardCards {goal} {userStats} history={history.records} historyError={history.error}>
+		<DashboardCards
+			{goal}
+			{userStats}
+			history={history.records}
+			historyError={history.error}
+			raceResult={data.raceResult}
+		>
 			{#snippet headerExtra()}
 				{#if goal}
 					<GoalCardShare share={data.share} goalName={goal.name} />

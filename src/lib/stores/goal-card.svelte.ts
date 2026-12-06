@@ -13,7 +13,14 @@ import {
 import { readPlanWeeks } from '#lib/utils/plan-weeks.js';
 import { paceTrend, splitByGoalDistance } from '#lib/utils/prediction-graph.js';
 import { impliedDistanceKm } from '#lib/utils/race-equivalent.js';
-import { parseLocalDateString, toDate, weeksRemaining } from '#lib/utils/date.js';
+import {
+	addDays,
+	dayKeyOf,
+	parseLocalDateString,
+	toDate,
+	weeksRemaining
+} from '#lib/utils/date.js';
+import type { RaceResult } from '#lib/utils/race-result.js';
 import {
 	timeStringToSeconds,
 	paceStringToSeconds,
@@ -69,6 +76,12 @@ export interface GoalCardInput {
 	history: ChartDataPoint[];
 	historyError: string | null;
 	views: GraphView[];
+	/**
+	 * What was run on race day, when the caller has the plan to read it from
+	 * (`findRaceResult`). Null where it does not — the shared page, the
+	 * offline copy — and there the goal finishes when race day does.
+	 */
+	raceResult?: RaceResult | null;
 }
 
 /**
@@ -91,6 +104,7 @@ export function createGoalCardModel(input: () => GoalCardInput, now = new Date()
 	const history = $derived(input().history);
 	const historyError = $derived(input().historyError);
 	const views = $derived(input().views);
+	const raceResult = $derived(input().raceResult ?? null);
 
 	const predictedPace = $derived(
 		userStats?.best_times?.pace_for_goal
@@ -105,7 +119,25 @@ export function createGoalCardModel(input: () => GoalCardInput, now = new Date()
 	// it, because every sum below is a subtraction of two of these.
 	const startDate = $derived(toDate(goal.start_date));
 	const endDate = $derived(toDate(goal.end_date));
-	const isPast = $derived(endDate !== null && now > endDate);
+
+	/**
+	 * Whether the goal is behind the runner: the race has a result, or race
+	 * day is over.
+	 *
+	 * It used to be `now > endDate`, and `endDate` is the bare date read as UTC
+	 * midnight — so the card said "Goal Completed" from one in the morning on
+	 * race day in Berlin, hours before the start, and from the evening before
+	 * anywhere west of Greenwich, while the archive said "In progress" until
+	 * the day was out. A result is the plain proof; failing one, the end of
+	 * the runner's own race day, which is the archive's rule too.
+	 */
+	const isPast = $derived.by(() => {
+		if (raceResult) return true;
+		const day = dayKeyOf(goal.end_date);
+		const raceDayStart = day ? parseLocalDateString(day) : null;
+		if (raceDayStart) return now >= addDays(raceDayStart, 1);
+		return endDate !== null && now > endDate;
+	});
 
 	/** The length of the plan in days, or null when the dates do not give one. */
 	const totalDays = $derived(
@@ -583,6 +615,9 @@ export function createGoalCardModel(input: () => GoalCardInput, now = new Date()
 	return {
 		get isPast() {
 			return isPast;
+		},
+		get raceResult() {
+			return raceResult;
 		},
 		get totalDays() {
 			return totalDays;

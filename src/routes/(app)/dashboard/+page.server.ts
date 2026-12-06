@@ -6,6 +6,7 @@ import { timed } from '#lib/server/timing.js';
 import { startDashboardReads } from '#lib/server/dashboard/reads.js';
 import { OPENING_VIEW_COOKIE, openingViewFor } from '#lib/utils/opening-view.js';
 import { parseRaceTarget, RACE_TARGET_COOKIE } from '#lib/utils/race-target.js';
+import { findRaceResult } from '#lib/utils/race-result.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ cookies, locals, request, isDataRequest }) => {
@@ -76,6 +77,13 @@ export const load: PageServerLoad = async ({ cookies, locals, request, isDataReq
 		userStats,
 		history,
 		share,
+		/**
+		 * What was run on race day, read off the month already in hand: the
+		 * goal card says "Goal Completed" once there is one. On race day the
+		 * race is in this month by definition; a race day in another month is
+		 * either over, which finishes the goal anyway, or still to come.
+		 */
+		raceResult: goal ? findRaceResult(schedule, goal.end_date) : null,
 		/**
 		 * The view the calendar is drawn in, from what this device's media query
 		 * said last time, or failing that from the device itself. Decided here

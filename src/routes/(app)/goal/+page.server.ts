@@ -1,7 +1,7 @@
 import { trainingApi, userApi } from '#lib/server/trenara/index.js';
 import { passthrough, passthroughOptional } from '#lib/server/trenara/request.js';
 import { requireUser } from '#lib/server/auth/guard.js';
-import { keepHistory } from '#lib/server/history/record.js';
+import { keepHistory, readRaceResult } from '#lib/server/history/record.js';
 import { readGoalChart, readGoalShare } from '#lib/server/history/goal-card-data.js';
 import { afterResponse } from '#lib/server/after-response.js';
 import type { PageServerLoad } from './$types';
@@ -62,5 +62,14 @@ export const load: PageServerLoad = async ({ cookies, locals }) => {
 	const history = readGoalChart(user.id, currentGoal, currentStats);
 	const share = readGoalShare(user.id, currentGoal);
 
-	return { goal, userStats, history, share };
+	/**
+	 * What was run on race day, for the card's "Goal Completed". Null outside
+	 * the days around the race, where no week is read at all, and on any
+	 * failure: the card then finishes the goal when race day does.
+	 */
+	const raceResult = currentGoal
+		.then((g) => (g ? readRaceResult(cookies, g) : null))
+		.catch(() => null);
+
+	return { goal, userStats, history, share, raceResult };
 };

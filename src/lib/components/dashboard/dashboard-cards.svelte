@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { Goal, UserStats } from '#lib/server/trenara/types.js';
 	import type { ChartDataPoint } from '#lib/stores/prediction-chart.svelte.js';
+	import type { RaceResult } from '#lib/utils/race-result.js';
 	import GoalCard from '#lib/components/goal/goal-card.svelte';
 	import PredictionsCard from '#lib/components/predictions/predictions-card.svelte';
 	import { isRenderableStats } from '#lib/utils/user-stats.js';
@@ -21,11 +22,20 @@
 		userStats: UserStats | null;
 		history: ChartDataPoint[];
 		historyError?: string | null;
+		/** What was run on race day; the offline page has none to give. */
+		raceResult?: RaceResult | null;
 		/** Beside the goal card's trend badge — the share button on the dashboard. */
 		headerExtra?: Snippet;
 	}
 
-	let { goal, userStats, history, historyError = null, headerExtra }: Props = $props();
+	let {
+		goal,
+		userStats,
+		history,
+		historyError = null,
+		raceResult = null,
+		headerExtra
+	}: Props = $props();
 
 	// Whether the goal card is open, while the cards are stacked above the
 	// calendar. Closed to begin with: its head carries the prediction, so
@@ -46,6 +56,7 @@
 		{userStats}
 		{history}
 		{historyError}
+		{raceResult}
 		collapsible
 		expanded={goalOpen}
 		ontoggle={() => (goalOpen = !goalOpen)}

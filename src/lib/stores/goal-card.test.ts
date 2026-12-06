@@ -103,3 +103,36 @@ describe('createGoalCardModel', () => {
 		expect(card.availableViews.map((v) => v.value)).toEqual(['prediction']);
 	});
 });
+
+/**
+ * When the goal is over. Failed on the old rule, `now > endDate` with the bare
+ * date read as UTC midnight: the card said "Goal Completed" from one in the
+ * morning on race day in Berlin, before the start, while the archive said
+ * "In progress" until midnight — and neither waited for the race itself.
+ */
+describe('createGoalCardModel — when the goal is over', () => {
+	const raceDay = (hours: number) => new Date(2026, 11, 28, hours);
+	const result = { time: '3:27:44', pace: '04:54 min/km', distance: '42.38km' };
+
+	it('is not over on race morning, with the race still to run', () => {
+		const card = createGoalCardModel(() => input(), raceDay(7));
+		expect(card.isPast).toBe(false);
+	});
+
+	it('is over as soon as the race has a result', () => {
+		const card = createGoalCardModel(() => input({ raceResult: result }), raceDay(14));
+		expect(card.isPast).toBe(true);
+		expect(card.raceResult).toEqual(result);
+	});
+
+	it('is still running that evening while the result has not synced', () => {
+		const card = createGoalCardModel(() => input(), raceDay(23));
+		expect(card.isPast).toBe(false);
+	});
+
+	it('is over once race day is, result or not', () => {
+		const card = createGoalCardModel(() => input(), new Date(2026, 11, 29, 0, 1));
+		expect(card.isPast).toBe(true);
+		expect(card.raceResult).toBeNull();
+	});
+});

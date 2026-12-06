@@ -91,8 +91,11 @@ const RESULT_WINDOW_DAYS = 14;
  *
  * Never rejects: a week that cannot be read leaves the result to the next
  * visit and must not stop the goal itself being archived.
+ *
+ * The goal page reads it too, for the card's "Goal Completed": it holds no
+ * plan of its own, and this is the same cached week `keepHistory` asks for.
  */
-async function readRaceResult(cookies: Cookies, goal: Goal): Promise<RaceResult | null> {
+export async function readRaceResult(cookies: Cookies, goal: Goal): Promise<RaceResult | null> {
 	const raceDay = parseLocalDateString(goal.end_date);
 	if (!raceDay) return null;
 
