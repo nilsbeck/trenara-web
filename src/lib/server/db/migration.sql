@@ -298,3 +298,15 @@ DROP TRIGGER IF EXISTS goal_share_row_cap_trigger ON goal_share;
 CREATE TRIGGER goal_share_row_cap_trigger
     BEFORE INSERT ON goal_share
     FOR EACH ROW EXECUTE FUNCTION goal_share_row_cap();
+
+-- Race results on the goal archive (added later)
+-- The archive kept the target and the last prediction, but never how the race
+-- went: the activity that synced on race day was read by the calendar and
+-- written down nowhere. Once the runner sets their next goal, `/api/goal` stops
+-- naming the old one and its race week is no longer read, so a result not
+-- recorded by then is gone. Filled from the activity Trenara pairs with the
+-- race session; NULL until it has synced, and on rows archived before this.
+ALTER TABLE goal_history
+    ADD COLUMN IF NOT EXISTS result_time VARCHAR(20),
+    ADD COLUMN IF NOT EXISTS result_pace VARCHAR(20),
+    ADD COLUMN IF NOT EXISTS result_distance VARCHAR(50);

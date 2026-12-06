@@ -3,8 +3,12 @@ import type { Cookies } from '@sveltejs/kit';
 
 const mockGetGoal = vi.fn();
 const mockGetUserStats = vi.fn();
+const mockGetSchedule = vi.fn();
 vi.mock('#lib/server/trenara/index.js', () => ({
-	trainingApi: { getGoal: (...a: unknown[]) => mockGetGoal(...a) },
+	trainingApi: {
+		getGoal: (...a: unknown[]) => mockGetGoal(...a),
+		getSchedule: (...a: unknown[]) => mockGetSchedule(...a)
+	},
 	userApi: { getUserStats: (...a: unknown[]) => mockGetUserStats(...a) }
 }));
 const mockStoreIfChanged = vi.fn();
@@ -23,6 +27,7 @@ vi.mock('#lib/server/share/refresh.js', () => ({
 }));
 
 const { recordCurrentPrediction, archiveCurrentGoal, keepHistory } = await import('./record');
+const { activityEntry } = await import('../../../test-utils/activity-week');
 
 const cookies = {} as Cookies;
 
@@ -130,6 +135,104 @@ describe('archiveCurrentGoal', () => {
 	it('lets a refused goal read through, for the endpoint to answer with its status', async () => {
 		mockGetGoal.mockRejectedValue(new Error('No result found'));
 		await expect(archiveCurrentGoal(cookies, 42)).rejects.toThrow('No result found');
+	});
+
+	it('reads no week while race day is still far off', async () => {
+		vi.useFakeTimers({ now: new Date(2026, 8, 20, 12) });
+		try {
+			await archiveCurrentGoal(cookies, 42);
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(mockGetSchedule).not.toHaveBeenCalled();
+		expect(mockArchiveGoal.mock.calls[0][1]).not.toHaveProperty('result_time');
+	});
+});
+
+/**
+ * The race result. These start from the archive as it was before it: on race
+ * day, with the run synced from Garmin and the dashboard already saying the
+ * goal was completed, the archive still held the target and a prediction and
+ * nothing about the race, and wrote the same on every visit after.
+ */
+describe('archiveCurrentGoal on race day', () => {
+	const raceWeek = {
+		id: 1,
+		start_day: 0,
+		start_day_long: '2026-09-21',
+		training_week: 38,
+		type: 'ultimate',
+		trainings: [
+			{
+				id: 77,
+				day: 6,
+				day_long: '2026-09-27',
+				title: 'Berlin Marathon',
+				cross_type: null,
+				can_change_pacing_plan: true,
+				training: { total_time_in_sec: 12600 }
+			}
+		],
+		strength_trainings: [],
+		entries: [
+			activityEntry({
+				id: 900,
+				start_time: '2026-09-27T09:15:00+02:00',
+				distance: '42.38km',
+				time: '3:27:44',
+				pace: '04:54 min/km'
+			})
+		]
+	};
+
+	beforeEach(() => {
+		vi.useFakeTimers({ now: new Date(2026, 8, 27, 15) });
+		mockGetSchedule.mockResolvedValue(raceWeek);
+	});
+	afterEach(() => vi.useRealTimers());
+
+	it('stores what was run, and keeps the prediction from before the race', async () => {
+		await archiveCurrentGoal(cookies, 42);
+
+		// The week holding race day, by the anchor the dashboard's month read uses.
+		expect(mockGetSchedule).toHaveBeenCalledWith(
+			cookies,
+			Math.floor(new Date(2026, 8, 21).getTime() / 1000)
+		);
+		const written = mockArchiveGoal.mock.calls[0][1];
+		expect(written).toMatchObject({
+			result_time: '3:27:44',
+			result_pace: '04:54',
+			result_distance: '42.38km'
+		});
+		expect(written).not.toHaveProperty('final_predicted_time');
+		expect(written).not.toHaveProperty('final_predicted_pace');
+	});
+
+	it('keeps refreshing the prediction while the run has not synced', async () => {
+		mockGetSchedule.mockResolvedValue({ ...raceWeek, entries: [] });
+		await archiveCurrentGoal(cookies, 42);
+		const written = mockArchiveGoal.mock.calls[0][1];
+		expect(written).toMatchObject({ final_predicted_time: '3:28:10' });
+		expect(written).not.toHaveProperty('result_time');
+	});
+
+	it('still archives the goal when the week cannot be read', async () => {
+		mockGetSchedule.mockRejectedValue(new Error('down'));
+		expect(await archiveCurrentGoal(cookies, 42)).toEqual({ stored: true });
+		expect(mockArchiveGoal.mock.calls[0][1]).not.toHaveProperty('result_time');
+	});
+
+	it('still looks a week and more after race day', async () => {
+		vi.setSystemTime(new Date(2026, 9, 9, 9));
+		await archiveCurrentGoal(cookies, 42);
+		expect(mockArchiveGoal.mock.calls[0][1]).toMatchObject({ result_time: '3:27:44' });
+	});
+
+	it('stops looking once the window has passed', async () => {
+		vi.setSystemTime(new Date(2026, 9, 12, 9));
+		await archiveCurrentGoal(cookies, 42);
+		expect(mockGetSchedule).not.toHaveBeenCalled();
 	});
 });
 

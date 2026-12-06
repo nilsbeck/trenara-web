@@ -183,4 +183,23 @@ describe('GoalHistoryDAO.archiveGoal', () => {
 			expect.any(Object)
 		);
 	});
+
+	// An upsert sets only the columns it is given. Writing `null` for a result
+	// the archive did not look for would wipe the one it stored on race day the
+	// next time the runner opened the app, so a field not given is not sent.
+	it('leaves out what it was not given, so the row keeps what it holds', async () => {
+		mockSingle.mockResolvedValueOnce({ data: sampleRecord, error: null });
+		const { final_predicted_time: _t, final_predicted_pace: _p, ...withoutPrediction } = sampleGoal;
+		await dao.archiveGoal(42, { ...withoutPrediction, result_time: '3:41:07' });
+		const row = (mockChain.upsert as ReturnType<typeof vi.fn>).mock.calls[0][0];
+		expect(row).toMatchObject({ result_time: '3:41:07' });
+		for (const kept of [
+			'final_predicted_time',
+			'final_predicted_pace',
+			'result_pace',
+			'result_distance'
+		]) {
+			expect(row).not.toHaveProperty(kept);
+		}
+	});
 });

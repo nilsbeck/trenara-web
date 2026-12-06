@@ -27,9 +27,13 @@
 
 	// Goals are archived while they are still running, so the end date is what
 	// tells a finished goal from the one currently being trained for. Finished
-	// once race day is over, not once it has begun.
-	function isCompleted(end: string): boolean {
-		const day = parseLocalDateString(end);
+	// once race day is over, not once it has begun — or as soon as the race has
+	// a result, which is the plainer proof. Without that, an afternoon's race
+	// with its run synced from the watch, and the dashboard already saying
+	// "Goal Completed", still read "In progress" here until midnight.
+	function isCompleted(record: PageServerData['records'][number]): boolean {
+		if (record.result_time) return true;
+		const day = parseLocalDateString(record.end_date);
 		return day !== null && addDays(day, 1).getTime() <= Date.now();
 	}
 </script>
@@ -66,6 +70,7 @@
 							<th class="px-4 py-2.5 text-left font-medium text-muted-foreground"
 								>Final Prediction</th
 							>
+							<th class="px-4 py-2.5 text-left font-medium text-muted-foreground">Result</th>
 							<th class="px-4 py-2.5 text-left font-medium text-muted-foreground">Period</th>
 							<th class="px-4 py-2.5 text-left font-medium text-muted-foreground">Duration</th>
 							<th class="px-4 py-2.5 text-left font-medium text-muted-foreground">Status</th>
@@ -90,6 +95,19 @@
 										<span class="text-muted-foreground">N/A</span>
 									{/if}
 								</td>
+								<!-- The time the watch recorded, and the distance it measured, which
+								     is rarely the race's nominal one: the pace is what compares. -->
+								<td class="px-4 py-2.5 text-card-foreground">
+									{#if record.result_time}
+										<div class="font-medium">{record.result_time}</div>
+										<div class="text-xs text-muted-foreground">
+											{[record.result_pace, record.result_distance].filter(Boolean).join(' · ')}
+										</div>
+									{:else}
+										<span aria-hidden="true" class="text-muted-foreground">—</span>
+										<span class="sr-only">No result recorded</span>
+									{/if}
+								</td>
 								<td class="px-4 py-2.5 text-card-foreground">
 									<div>{formatDate(record.start_date)}</div>
 									<div class="text-xs text-muted-foreground">{formatDate(record.end_date)}</div>
@@ -98,7 +116,7 @@
 									{durationWeeks(record.start_date, record.end_date)} weeks
 								</td>
 								<td class="px-4 py-2.5">
-									{#if isCompleted(record.end_date)}
+									{#if isCompleted(record)}
 										<span
 											class="inline-flex rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
 										>
